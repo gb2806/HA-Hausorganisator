@@ -3,7 +3,7 @@
   "name": "Hausorganisator",
   "codeowners": [],
   "config_flow": true,
-  "dependencies": ["todo", "calendar"],
+  "dependencies": ["todo", "calendar", "http", "frontend", "websocket_api"],
   "after_dependencies": ["weather", "person"],
   "documentation": "https://github.com/DEIN-NAME/hausorganisator",
   "integration_type": "service",
@@ -11,5 +11,5 @@
   "issue_tracker": "https://github.com/DEIN-NAME/hausorganisator/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "1.0.0"
+  "version": "1.1.0"
 }

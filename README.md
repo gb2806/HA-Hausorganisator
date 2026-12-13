@@ -274,6 +274,21 @@ action:
 ```
 (Pfad relativ zu `/config`; außerhalb muss er in `allowlist_external_dirs` stehen.)
 
+## Lovelace-Karten
+Die Integration lädt die Karten selbst – keine Ressource und kein Dashboard-Import nötig.
+Dashboard bearbeiten → **Karte hinzufügen** → nach „Hausorganisator“ suchen.
+
+```yaml
+type: custom:hausorganisator-overview-card   # Heute / Woche / Monat
+type: custom:hausorganisator-tasks-card      # Aufgaben zum Abhaken
+type: custom:hausorganisator-rooms-card      # Räume
+type: custom:hausorganisator-persons-card    # Punkte, Ziele, Urlaub
+type: custom:hausorganisator-alerts-card     # Überfällig, Vorräte, Wartung, Garantie
+type: custom:hausorganisator-modes-card      # Modi und Energielevel
+```
+Jede Karte versteht `title`. Die Aufgabenkarte zusätzlich:
+`period` (`today`, `week`, `month`, `all`), `person` (Name oder `me`), `area` (Name), `show_completed`, `max`.
+
 ## 6. Hinweise
 - Ein Aufgabenobjekt erscheint in Wochen-/Monatsübersichten mit seiner **nächsten** Fälligkeit; der Kalender zeigt zusätzlich Folgetermine.
 - „Freie Tage“ werden als Samstag/Sonntag interpretiert.

@@ -2,21 +2,29 @@
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 
 import voluptuous as vol
 
+from homeassistant.components.frontend import add_extra_js_url
+from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
+from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.typing import ConfigType
 
-from .const import DEFAULT_SETTINGS, DOMAIN, ENERGY_LEVELS, MODES
+from . import websocket
+from .const import DEFAULT_SETTINGS, DOMAIN, ENERGY_LEVELS, MODES, VERSION
 from .coordinator import HausCoordinator
 from .storage import HausStore
 
 _LOGGER = logging.getLogger(__name__)
+
+CARDS_URL = f"/{DOMAIN}_frontend/hausorganisator-cards.js"
+CARDS_FILE = Path(__file__).parent / "frontend" / "hausorganisator-cards.js"
 
 PLATFORMS: list[Platform] = [
     Platform.TODO,
@@ -74,7 +82,10 @@ def _coordinator(hass: HomeAssistant) -> HausCoordinator:
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Registriert die Services einmalig (unabhängig von der Config-Entry)."""
+    """Registriert Services und Lovelace-Karten einmalig (unabhängig von der Config-Entry)."""
+    websocket.async_register(hass)
+    await hass.http.async_register_static_paths([StaticPathConfig(CARDS_URL, str(CARDS_FILE), False)])
+    add_extra_js_url(hass, f"{CARDS_URL}?v={VERSION}")
 
     async def complete_task(call: ServiceCall) -> None:
         await _coordinator(hass).async_complete_task(call.data["task"], call.data.get("person"))
@@ -153,6 +164,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: HausConfigEntry) -> bool
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+
+    @callback
+    def _notify_cards() -> None:
+        async_dispatcher_send(hass, websocket.SIGNAL_UPDATED)
+
+    entry.async_on_unload(coordinator.async_add_listener(_notify_cards))
+    _notify_cards()
     return True
 
 
