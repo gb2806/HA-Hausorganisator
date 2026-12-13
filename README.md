@@ -278,6 +278,9 @@ action:
 Die Integration lädt die Karten selbst – keine Ressource und kein Dashboard-Import nötig.
 Dashboard bearbeiten → **Karte hinzufügen** → nach „Hausorganisator“ suchen.
 
+**Alles in einer Karte** (empfohlen): `type: custom:hausorganisator-app-card`
+Optionen: `height` (Pixel, Standard 640), `transparent` (Standard `true`), `title`.
+
 ```yaml
 type: custom:hausorganisator-overview-card   # Heute / Woche / Monat
 type: custom:hausorganisator-tasks-card      # Aufgaben zum Abhaken

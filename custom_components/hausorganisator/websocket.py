@@ -50,8 +50,17 @@ def build_payload(coordinator: HausCoordinator) -> dict[str, Any]:
         {"id": aid, "name": area["name"], "icon": area.get("icon"), "kind": area.get("kind")}
         for aid, area in coordinator.areas.items()
     ]
+    history = [
+        {
+            "task_id": entry.get("task_id"), "task": entry.get("task_name"),
+            "person": coordinator.person_name(entry.get("person_id")), "date": entry["date"],
+            "ts": entry.get("ts"), "points": entry.get("points", 0),
+        }
+        for entry in reversed(coordinator.history) if entry.get("type", "done") == "done"
+    ][:60]
     return {
         "ready": True,
+        "history": history,
         "today": today.isoformat(),
         "week_end": data["week"]["end"],
         "month_end": data["month"]["end"],
