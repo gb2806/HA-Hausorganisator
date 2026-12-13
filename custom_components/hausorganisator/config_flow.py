@@ -49,8 +49,10 @@ def _num(minimum: float, maximum: float, step: float = 1, mode: str = "box") -> 
 
 
 def _select(options: list, key: str | None = None, multiple: bool = False, mode: str = "dropdown") -> sel.SelectSelector:
-    return sel.SelectSelector(sel.SelectSelectorConfig(
-        options=options, multiple=multiple, translation_key=key, mode=sel.SelectSelectorMode(mode)))
+    config = sel.SelectSelectorConfig(options=options, multiple=multiple, mode=sel.SelectSelectorMode(mode))
+    if key:  # Home Assistant lehnt translation_key=None ab
+        config["translation_key"] = key
+    return sel.SelectSelector(config)
 
 
 def _labelled(table: dict[str, dict]) -> list[dict[str, str]]:
