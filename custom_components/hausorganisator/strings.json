@@ -1,0 +1,616 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Hausorganisator",
+        "description": "Starts completely empty. Areas, persons and tasks are added afterwards via the integration's Configure button.",
+        "data": {
+          "weather_entity": "Weather entity (for weather-dependent tasks)",
+          "shopping_list_entity": "Shopping list (todo entity)",
+          "quiet_start": "Quiet hours start",
+          "quiet_end": "Quiet hours end",
+          "quick_win_minutes": "Quick-win limit (minutes)",
+          "spread_days": "Spread overdue tasks over days after a pause",
+          "escalation_days_2": "Escalation level 2 after days overdue",
+          "escalation_days_3": "Escalation level 3 after days overdue",
+          "monthly_goal_points": "Default monthly points goal",
+          "calendar_enabled": "Enable calendar entity"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Manage household",
+        "menu_options": {
+          "areas": "Areas / rooms",
+          "persons": "Persons",
+          "tasks": "Tasks",
+          "settings": "Settings",
+          "finish": "Finish"
+        }
+      },
+      "settings": {
+        "title": "Settings",
+        "data": {
+          "weather_entity": "Weather entity (for weather-dependent tasks)",
+          "shopping_list_entity": "Shopping list (todo entity)",
+          "quiet_start": "Quiet hours start",
+          "quiet_end": "Quiet hours end",
+          "quick_win_minutes": "Quick-win limit (minutes)",
+          "spread_days": "Spread overdue tasks over days after a pause",
+          "escalation_days_2": "Escalation level 2 after days overdue",
+          "escalation_days_3": "Escalation level 3 after days overdue",
+          "monthly_goal_points": "Default monthly points goal",
+          "calendar_enabled": "Enable calendar entity"
+        }
+      },
+      "areas": {
+        "title": "Areas",
+        "menu_options": {
+          "area_add": "Add area",
+          "area_pick": "Edit area",
+          "area_remove": "Remove area",
+          "init": "Back"
+        }
+      },
+      "area_pick": {
+        "title": "Choose area",
+        "data": {
+          "item": "Selection"
+        }
+      },
+      "area_remove": {
+        "title": "Remove area",
+        "description": "Linked tasks are kept but lose the link.",
+        "data": {
+          "item": "Selection",
+          "confirm": "Yes, delete permanently"
+        }
+      },
+      "persons": {
+        "title": "Persons",
+        "menu_options": {
+          "person_add": "Add person",
+          "person_pick": "Edit person",
+          "person_remove": "Remove person",
+          "init": "Back"
+        }
+      },
+      "person_pick": {
+        "title": "Choose person",
+        "data": {
+          "item": "Selection"
+        }
+      },
+      "person_remove": {
+        "title": "Remove person",
+        "description": "Linked tasks are kept but lose the link.",
+        "data": {
+          "item": "Selection",
+          "confirm": "Yes, delete permanently"
+        }
+      },
+      "tasks": {
+        "title": "Tasks",
+        "menu_options": {
+          "task_add": "Add task",
+          "task_pick": "Edit task",
+          "task_remove": "Remove task",
+          "init": "Back"
+        }
+      },
+      "task_pick": {
+        "title": "Choose task",
+        "data": {
+          "item": "Selection"
+        }
+      },
+      "task_remove": {
+        "title": "Remove task",
+        "description": "The task is removed permanently.",
+        "data": {
+          "item": "Selection",
+          "confirm": "Yes, delete permanently"
+        }
+      },
+      "area_add": {
+        "title": "Add area",
+        "description": "Rooms, but also pets, plants or outdoor areas.",
+        "data": {
+          "name": "Name",
+          "kind": "Type",
+          "guest_visible": "Visible guest area",
+          "icon": "Icon"
+        }
+      },
+      "area_edit": {
+        "title": "Edit area",
+        "data": {
+          "name": "Name",
+          "kind": "Type",
+          "guest_visible": "Visible guest area",
+          "icon": "Icon"
+        }
+      },
+      "person_add": {
+        "title": "Add person",
+        "data": {
+          "name": "Name",
+          "person_entity": "Linked person entity",
+          "notify_service": "Notify service (info for events)",
+          "monthly_goal": "Monthly points goal",
+          "reward": "Reward"
+        }
+      },
+      "person_edit": {
+        "title": "Edit person",
+        "data": {
+          "name": "Name",
+          "person_entity": "Linked person entity",
+          "notify_service": "Notify service (info for events)",
+          "monthly_goal": "Monthly points goal",
+          "reward": "Reward"
+        }
+      },
+      "task_add": {
+        "title": "Add task (1/2)",
+        "data": {
+          "name": "Name",
+          "area_id": "Area / room",
+          "person_id": "Assigned person",
+          "rotation": "Rotation group",
+          "repeat_type": "Repeat",
+          "interval": "Interval (X days/weeks/months)",
+          "weekdays": "Weekdays",
+          "day_of_month": "Day of month",
+          "next_due": "Next due date",
+          "duration_min": "Estimated duration (min)",
+          "points": "Effort points (1-10)",
+          "energy": "Effort / energy level",
+          "critical": "Critical / essential",
+          "notes": "Notes / comments"
+        }
+      },
+      "task_edit": {
+        "title": "Edit task (1/2)",
+        "data": {
+          "name": "Name",
+          "area_id": "Area / room",
+          "person_id": "Assigned person",
+          "rotation": "Rotation group",
+          "repeat_type": "Repeat",
+          "interval": "Interval (X days/weeks/months)",
+          "weekdays": "Weekdays",
+          "day_of_month": "Day of month",
+          "next_due": "Next due date",
+          "duration_min": "Estimated duration (min)",
+          "points": "Effort points (1-10)",
+          "energy": "Effort / energy level",
+          "critical": "Critical / essential",
+          "notes": "Notes / comments"
+        }
+      },
+      "task_advanced": {
+        "title": "Task – advanced (2/2)",
+        "description": "All fields are optional.",
+        "data": {
+          "window_start": "Active from",
+          "window_end": "Active until",
+          "weekend_pref": "Prefer weekends / days off",
+          "depends_on": "Predecessor task",
+          "subtasks": "Sub-tasks / checklist (one per line)",
+          "seasons": "Active seasons",
+          "months": "Active months",
+          "weather_dependent": "Only in dry weather",
+          "energy_entity": "Solar surplus / price sensor",
+          "energy_mode": "Optimal when value is",
+          "energy_threshold": "Threshold",
+          "supplies": "Supplies (Name;Stock;Min;Use per run – one per line)",
+          "maintenance_note": "Maintenance note",
+          "warranty_until": "Warranty / expiry date",
+          "warranty_warning_days": "Warn days before expiry"
+        }
+      }
+    },
+    "error": {
+      "name_exists": "This name already exists.",
+      "confirm_required": "Please confirm deletion.",
+      "dependency_cycle": "This would create a circular dependency."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "day_summary": {
+        "name": "Day summary"
+      },
+      "week_summary": {
+        "name": "Week summary"
+      },
+      "month_summary": {
+        "name": "Month summary"
+      },
+      "fairness": {
+        "name": "Fairness"
+      },
+      "week_review": {
+        "name": "Week review"
+      },
+      "energy_recommendations": {
+        "name": "Energy recommendations"
+      },
+      "escalations": {
+        "name": "Escalations"
+      },
+      "maintenance": {
+        "name": "Maintenance & warranty"
+      }
+    },
+    "switch": {
+      "mode_vacation": {
+        "name": "Vacation / pause"
+      },
+      "mode_emergency": {
+        "name": "Emergency / sick mode"
+      },
+      "mode_guest": {
+        "name": "Guests coming"
+      }
+    },
+    "select": {
+      "energy_level": {
+        "name": "Energy level",
+        "state": {
+          "low": "Low",
+          "normal": "Normal",
+          "high": "High"
+        }
+      }
+    },
+    "todo": {
+      "today": {
+        "name": "Today"
+      },
+      "week": {
+        "name": "This week"
+      },
+      "month": {
+        "name": "This month"
+      },
+      "quick_wins": {
+        "name": "Quick-Wins"
+      },
+      "guests": {
+        "name": "Guest checklist"
+      }
+    },
+    "calendar": {
+      "tasks": {
+        "name": "Tasks"
+      }
+    }
+  },
+  "selector": {
+    "repeat_type": {
+      "options": {
+        "once": "Once",
+        "daily": "Daily",
+        "every_x_days": "Every X days",
+        "weekly": "Weekly (weekdays)",
+        "every_x_weeks": "Every X weeks",
+        "monthly": "Monthly (day of month)",
+        "every_x_months": "Every X months"
+      }
+    },
+    "weekday": {
+      "options": {
+        "mon": "Monday",
+        "tue": "Tuesday",
+        "wed": "Wednesday",
+        "thu": "Thursday",
+        "fri": "Friday",
+        "sat": "Saturday",
+        "sun": "Sunday"
+      }
+    },
+    "energy": {
+      "options": {
+        "low": "Low",
+        "normal": "Normal",
+        "high": "High"
+      }
+    },
+    "season": {
+      "options": {
+        "spring": "Spring",
+        "summer": "Summer",
+        "autumn": "Autumn",
+        "winter": "Winter"
+      }
+    },
+    "month": {
+      "options": {
+        "1": "January",
+        "2": "February",
+        "3": "March",
+        "4": "April",
+        "5": "May",
+        "6": "June",
+        "7": "July",
+        "8": "August",
+        "9": "September",
+        "10": "October",
+        "11": "November",
+        "12": "December"
+      }
+    },
+    "area_kind": {
+      "options": {
+        "room": "Room",
+        "pets": "Pets",
+        "plants": "Plants",
+        "outdoor": "Outdoor",
+        "other": "Other"
+      }
+    },
+    "energy_mode": {
+      "options": {
+        "above": "at or above threshold (e.g. solar surplus)",
+        "below": "at or below threshold (e.g. cheap power price)"
+      }
+    },
+    "export_format": {
+      "options": {
+        "json": "JSON",
+        "yaml": "YAML"
+      }
+    },
+    "mode": {
+      "options": {
+        "vacation": "Vacation / pause",
+        "emergency": "Emergency / sick mode",
+        "guest": "Guests coming"
+      }
+    },
+    "level": {
+      "options": {
+        "low": "Low",
+        "normal": "Normal",
+        "high": "High"
+      }
+    },
+    "import_mode": {
+      "options": {
+        "merge": "Merge",
+        "replace": "Replace everything"
+      }
+    }
+  },
+  "services": {
+    "complete_task": {
+      "name": "Complete task",
+      "description": "Marks a task as done (resets sub-tasks, rotates, books points).",
+      "fields": {
+        "task": {
+          "name": "Task",
+          "description": "Task name or ID."
+        },
+        "person": {
+          "name": "Person",
+          "description": "Who did it (default: assigned person)."
+        }
+      }
+    },
+    "complete_subtask": {
+      "name": "Complete sub-task",
+      "description": "Ticks a checklist item of a task.",
+      "fields": {
+        "task": {
+          "name": "Task",
+          "description": "Task name or ID."
+        },
+        "subtask": {
+          "name": "Sub-task",
+          "description": "Name, ID or 1-based position."
+        },
+        "done": {
+          "name": "Done",
+          "description": "Tick or untick."
+        },
+        "complete_task_when_all_done": {
+          "name": "Complete task automatically",
+          "description": "Complete the task when all sub-tasks are done."
+        },
+        "person": {
+          "name": "Person",
+          "description": "Who did it."
+        }
+      }
+    },
+    "snooze_task": {
+      "name": "Snooze task",
+      "description": "Postpones a task by X days.",
+      "fields": {
+        "task": {
+          "name": "Task",
+          "description": "Task name or ID."
+        },
+        "days": {
+          "name": "Days",
+          "description": "Number of days (default 1)."
+        }
+      }
+    },
+    "remind_later": {
+      "name": "Remind later today",
+      "description": "Hides the task until a time, then fires an event.",
+      "fields": {
+        "task": {
+          "name": "Task",
+          "description": "Task name or ID."
+        },
+        "time": {
+          "name": "Time",
+          "description": "Time of the reminder (default 19:00)."
+        },
+        "minutes": {
+          "name": "Minutes",
+          "description": "Alternative: remind in X minutes."
+        }
+      }
+    },
+    "assign_task": {
+      "name": "Assign task",
+      "description": "Assigns a task to a person (empty = unassign).",
+      "fields": {
+        "task": {
+          "name": "Task",
+          "description": "Task name or ID."
+        },
+        "person": {
+          "name": "Person",
+          "description": "Name, ID or person entity."
+        }
+      }
+    },
+    "swap_task": {
+      "name": "Hand over / swap task",
+      "description": "Gives a task to another person or swaps two tasks, optionally with points compensation.",
+      "fields": {
+        "task": {
+          "name": "Task",
+          "description": "Task name or ID."
+        },
+        "to_person": {
+          "name": "Takes over",
+          "description": "Person taking over."
+        },
+        "from_person": {
+          "name": "Hands over",
+          "description": "Default: currently assigned person."
+        },
+        "swap_with_task": {
+          "name": "Swap with task",
+          "description": "Second task that goes to the handing-over person."
+        },
+        "points_compensation": {
+          "name": "Points compensation",
+          "description": "Transfer points from the giver to the taker."
+        },
+        "compensation_points": {
+          "name": "Compensation points",
+          "description": "Override the amount."
+        }
+      }
+    },
+    "set_energy_level": {
+      "name": "Set energy level",
+      "description": "Sets the energy level (low / normal / high).",
+      "fields": {
+        "level": {
+          "name": "Level",
+          "description": "Energy level."
+        }
+      }
+    },
+    "request_supply": {
+      "name": "Put supply on shopping list",
+      "description": "Adds the supply item of a task to the shopping list.",
+      "fields": {
+        "task": {
+          "name": "Task",
+          "description": "Task name or ID."
+        },
+        "item": {
+          "name": "Item",
+          "description": "Item name (default: all items)."
+        }
+      }
+    },
+    "restock_supply": {
+      "name": "Restock supply",
+      "description": "Sets the stock of a supply item.",
+      "fields": {
+        "task": {
+          "name": "Task",
+          "description": "Task name or ID."
+        },
+        "item": {
+          "name": "Item",
+          "description": "Item name."
+        },
+        "stock": {
+          "name": "Stock",
+          "description": "New stock."
+        }
+      }
+    },
+    "set_mode": {
+      "name": "Set mode",
+      "description": "Vacation/pause (household or person), emergency/sick mode, guests coming.",
+      "fields": {
+        "mode": {
+          "name": "Mode",
+          "description": "Mode."
+        },
+        "enabled": {
+          "name": "Enabled",
+          "description": "On or off."
+        },
+        "person": {
+          "name": "Person",
+          "description": "Only for vacation: single person."
+        }
+      }
+    },
+    "export_data": {
+      "name": "Export data",
+      "description": "Exports areas, persons and tasks as JSON/YAML (backup). Returns the content or writes a file.",
+      "fields": {
+        "format": {
+          "name": "Format",
+          "description": "JSON or YAML."
+        },
+        "path": {
+          "name": "File path",
+          "description": "Optional, e.g. hausorganisator_backup.json (relative to /config)."
+        },
+        "include_history": {
+          "name": "Include history",
+          "description": "Also export the completion history."
+        }
+      }
+    },
+    "import_data": {
+      "name": "Import data",
+      "description": "Imports a backup or task templates (JSON/YAML object, text or file).",
+      "fields": {
+        "data": {
+          "name": "Data",
+          "description": "Object with areas/persons/tasks."
+        },
+        "content": {
+          "name": "Text",
+          "description": "JSON or YAML text."
+        },
+        "path": {
+          "name": "File path",
+          "description": "JSON/YAML file (relative to /config)."
+        },
+        "mode": {
+          "name": "Mode",
+          "description": "Merge or replace everything."
+        }
+      }
+    },
+    "get_guest_checklist": {
+      "name": "Get guest checklist",
+      "description": "Returns the prioritised quick checklist of the guest areas.",
+      "fields": {}
+    }
+  }
+}

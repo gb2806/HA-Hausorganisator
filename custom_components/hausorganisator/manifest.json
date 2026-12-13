@@ -1,0 +1,15 @@
+{
+  "domain": "hausorganisator",
+  "name": "Hausorganisator",
+  "codeowners": [],
+  "config_flow": true,
+  "dependencies": ["todo", "calendar"],
+  "after_dependencies": ["weather", "person"],
+  "documentation": "https://github.com/DEIN-NAME/hausorganisator",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/DEIN-NAME/hausorganisator/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "1.0.0"
+}

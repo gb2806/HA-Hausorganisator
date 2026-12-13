@@ -1,0 +1,616 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Hausorganisator",
+        "description": "Startet komplett leer. Bereiche, Personen und Aufgaben werden danach über „Konfigurieren“ der Integration angelegt.",
+        "data": {
+          "weather_entity": "Wetter-Entität (für wetterabhängige Aufgaben)",
+          "shopping_list_entity": "Einkaufsliste (todo-Entität)",
+          "quiet_start": "Ruhezeit Beginn",
+          "quiet_end": "Ruhezeit Ende",
+          "quick_win_minutes": "Quick-Win-Grenze (Minuten)",
+          "spread_days": "Überfällige Aufgaben nach Pause verteilen auf (Tage)",
+          "escalation_days_2": "Eskalationsstufe 2 nach Tagen überfällig",
+          "escalation_days_3": "Eskalationsstufe 3 nach Tagen überfällig",
+          "monthly_goal_points": "Standard-Monatsziel (Punkte)",
+          "calendar_enabled": "Kalender-Entität aktivieren"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Haushalt verwalten",
+        "menu_options": {
+          "areas": "Bereiche / Räume",
+          "persons": "Personen",
+          "tasks": "Aufgaben",
+          "settings": "Einstellungen",
+          "finish": "Fertig"
+        }
+      },
+      "settings": {
+        "title": "Einstellungen",
+        "data": {
+          "weather_entity": "Wetter-Entität (für wetterabhängige Aufgaben)",
+          "shopping_list_entity": "Einkaufsliste (todo-Entität)",
+          "quiet_start": "Ruhezeit Beginn",
+          "quiet_end": "Ruhezeit Ende",
+          "quick_win_minutes": "Quick-Win-Grenze (Minuten)",
+          "spread_days": "Überfällige Aufgaben nach Pause verteilen auf (Tage)",
+          "escalation_days_2": "Eskalationsstufe 2 nach Tagen überfällig",
+          "escalation_days_3": "Eskalationsstufe 3 nach Tagen überfällig",
+          "monthly_goal_points": "Standard-Monatsziel (Punkte)",
+          "calendar_enabled": "Kalender-Entität aktivieren"
+        }
+      },
+      "areas": {
+        "title": "Bereiche",
+        "menu_options": {
+          "area_add": "Bereich hinzufügen",
+          "area_pick": "Bereich bearbeiten",
+          "area_remove": "Bereich entfernen",
+          "init": "Zurück"
+        }
+      },
+      "area_pick": {
+        "title": "Bereich wählen",
+        "data": {
+          "item": "Auswahl"
+        }
+      },
+      "area_remove": {
+        "title": "Bereich entfernen",
+        "description": "Verknüpfte Aufgaben bleiben erhalten, verlieren aber die Zuordnung.",
+        "data": {
+          "item": "Auswahl",
+          "confirm": "Ja, endgültig löschen"
+        }
+      },
+      "persons": {
+        "title": "Personen",
+        "menu_options": {
+          "person_add": "Person hinzufügen",
+          "person_pick": "Person bearbeiten",
+          "person_remove": "Person entfernen",
+          "init": "Zurück"
+        }
+      },
+      "person_pick": {
+        "title": "Person wählen",
+        "data": {
+          "item": "Auswahl"
+        }
+      },
+      "person_remove": {
+        "title": "Person entfernen",
+        "description": "Verknüpfte Aufgaben bleiben erhalten, verlieren aber die Zuordnung.",
+        "data": {
+          "item": "Auswahl",
+          "confirm": "Ja, endgültig löschen"
+        }
+      },
+      "tasks": {
+        "title": "Aufgaben",
+        "menu_options": {
+          "task_add": "Aufgabe hinzufügen",
+          "task_pick": "Aufgabe bearbeiten",
+          "task_remove": "Aufgabe entfernen",
+          "init": "Zurück"
+        }
+      },
+      "task_pick": {
+        "title": "Aufgabe wählen",
+        "data": {
+          "item": "Auswahl"
+        }
+      },
+      "task_remove": {
+        "title": "Aufgabe entfernen",
+        "description": "Die Aufgabe wird endgültig entfernt.",
+        "data": {
+          "item": "Auswahl",
+          "confirm": "Ja, endgültig löschen"
+        }
+      },
+      "area_add": {
+        "title": "Bereich hinzufügen",
+        "description": "Räume, aber auch Haustiere, Pflanzen oder Außenbereiche.",
+        "data": {
+          "name": "Name",
+          "kind": "Art",
+          "guest_visible": "Sichtbarer Gästebereich",
+          "icon": "Symbol"
+        }
+      },
+      "area_edit": {
+        "title": "Bereich bearbeiten",
+        "data": {
+          "name": "Name",
+          "kind": "Art",
+          "guest_visible": "Sichtbarer Gästebereich",
+          "icon": "Symbol"
+        }
+      },
+      "person_add": {
+        "title": "Person hinzufügen",
+        "data": {
+          "name": "Name",
+          "person_entity": "Verknüpfte person-Entität",
+          "notify_service": "Notify-Dienst (Info für Events)",
+          "monthly_goal": "Monatsziel (Punkte)",
+          "reward": "Belohnung"
+        }
+      },
+      "person_edit": {
+        "title": "Person bearbeiten",
+        "data": {
+          "name": "Name",
+          "person_entity": "Verknüpfte person-Entität",
+          "notify_service": "Notify-Dienst (Info für Events)",
+          "monthly_goal": "Monatsziel (Punkte)",
+          "reward": "Belohnung"
+        }
+      },
+      "task_add": {
+        "title": "Aufgabe hinzufügen (1/2)",
+        "data": {
+          "name": "Name",
+          "area_id": "Bereich / Raum",
+          "person_id": "Zuständige Person",
+          "rotation": "Rotationsgruppe",
+          "repeat_type": "Wiederholung",
+          "interval": "Intervall (X Tage/Wochen/Monate)",
+          "weekdays": "Wochentage",
+          "day_of_month": "Tag im Monat",
+          "next_due": "Nächste Fälligkeit",
+          "duration_min": "Geschätzte Dauer (Min.)",
+          "points": "Aufwand-Punkte (1–10)",
+          "energy": "Aufwands-/Energielevel",
+          "critical": "Kritisch / unverzichtbar",
+          "notes": "Notizen / Kommentare"
+        }
+      },
+      "task_edit": {
+        "title": "Aufgabe bearbeiten (1/2)",
+        "data": {
+          "name": "Name",
+          "area_id": "Bereich / Raum",
+          "person_id": "Zuständige Person",
+          "rotation": "Rotationsgruppe",
+          "repeat_type": "Wiederholung",
+          "interval": "Intervall (X Tage/Wochen/Monate)",
+          "weekdays": "Wochentage",
+          "day_of_month": "Tag im Monat",
+          "next_due": "Nächste Fälligkeit",
+          "duration_min": "Geschätzte Dauer (Min.)",
+          "points": "Aufwand-Punkte (1–10)",
+          "energy": "Aufwands-/Energielevel",
+          "critical": "Kritisch / unverzichtbar",
+          "notes": "Notizen / Kommentare"
+        }
+      },
+      "task_advanced": {
+        "title": "Aufgabe – erweitert (2/2)",
+        "description": "Alle Felder sind optional.",
+        "data": {
+          "window_start": "Aktiv ab",
+          "window_end": "Aktiv bis",
+          "weekend_pref": "Bevorzugt am Wochenende",
+          "depends_on": "Vorgänger-Aufgabe",
+          "subtasks": "Unteraufgaben / Checkliste (eine pro Zeile)",
+          "seasons": "Aktive Jahreszeiten",
+          "months": "Aktive Monate",
+          "weather_dependent": "Nur bei trockenem Wetter",
+          "energy_entity": "Solarüberschuss-/Strompreis-Sensor",
+          "energy_mode": "Optimal, wenn Wert",
+          "energy_threshold": "Schwellwert",
+          "supplies": "Verbrauchsmaterial (Name;Bestand;Min;Verbrauch – je Zeile)",
+          "maintenance_note": "Wartungshinweis",
+          "warranty_until": "Garantie-/Ablaufdatum",
+          "warranty_warning_days": "Warnung Tage vor Ablauf"
+        }
+      }
+    },
+    "error": {
+      "name_exists": "Dieser Name existiert bereits.",
+      "confirm_required": "Bitte das Löschen bestätigen.",
+      "dependency_cycle": "Das würde eine zirkuläre Abhängigkeit erzeugen."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "day_summary": {
+        "name": "Tagesübersicht"
+      },
+      "week_summary": {
+        "name": "Wochenübersicht"
+      },
+      "month_summary": {
+        "name": "Monatsübersicht"
+      },
+      "fairness": {
+        "name": "Fairness"
+      },
+      "week_review": {
+        "name": "Wochen-Review"
+      },
+      "energy_recommendations": {
+        "name": "Energie-Empfehlungen"
+      },
+      "escalations": {
+        "name": "Eskalationen"
+      },
+      "maintenance": {
+        "name": "Wartung & Garantie"
+      }
+    },
+    "switch": {
+      "mode_vacation": {
+        "name": "Urlaub / Pause"
+      },
+      "mode_emergency": {
+        "name": "Notfall-/Krankheitsmodus"
+      },
+      "mode_guest": {
+        "name": "Gäste kommen"
+      }
+    },
+    "select": {
+      "energy_level": {
+        "name": "Energie-Level",
+        "state": {
+          "low": "Niedrig",
+          "normal": "Normal",
+          "high": "Hoch"
+        }
+      }
+    },
+    "todo": {
+      "today": {
+        "name": "Heute"
+      },
+      "week": {
+        "name": "Diese Woche"
+      },
+      "month": {
+        "name": "Dieser Monat"
+      },
+      "quick_wins": {
+        "name": "Quick-Wins"
+      },
+      "guests": {
+        "name": "Gäste-Checkliste"
+      }
+    },
+    "calendar": {
+      "tasks": {
+        "name": "Aufgaben"
+      }
+    }
+  },
+  "selector": {
+    "repeat_type": {
+      "options": {
+        "once": "Einmalig",
+        "daily": "Täglich",
+        "every_x_days": "Alle X Tage",
+        "weekly": "Wöchentlich (Wochentage)",
+        "every_x_weeks": "Alle X Wochen",
+        "monthly": "Monatlich (Tag im Monat)",
+        "every_x_months": "Alle X Monate"
+      }
+    },
+    "weekday": {
+      "options": {
+        "mon": "Montag",
+        "tue": "Dienstag",
+        "wed": "Mittwoch",
+        "thu": "Donnerstag",
+        "fri": "Freitag",
+        "sat": "Samstag",
+        "sun": "Sonntag"
+      }
+    },
+    "energy": {
+      "options": {
+        "low": "Niedrig",
+        "normal": "Normal",
+        "high": "Hoch"
+      }
+    },
+    "season": {
+      "options": {
+        "spring": "Frühling",
+        "summer": "Sommer",
+        "autumn": "Herbst",
+        "winter": "Winter"
+      }
+    },
+    "month": {
+      "options": {
+        "1": "Januar",
+        "2": "Februar",
+        "3": "März",
+        "4": "April",
+        "5": "Mai",
+        "6": "Juni",
+        "7": "Juli",
+        "8": "August",
+        "9": "September",
+        "10": "Oktober",
+        "11": "November",
+        "12": "Dezember"
+      }
+    },
+    "area_kind": {
+      "options": {
+        "room": "Raum",
+        "pets": "Haustiere",
+        "plants": "Pflanzen",
+        "outdoor": "Außenbereich",
+        "other": "Sonstiges"
+      }
+    },
+    "energy_mode": {
+      "options": {
+        "above": "größer/gleich Schwellwert (z. B. Solarüberschuss)",
+        "below": "kleiner/gleich Schwellwert (z. B. günstiger Strompreis)"
+      }
+    },
+    "export_format": {
+      "options": {
+        "json": "JSON",
+        "yaml": "YAML"
+      }
+    },
+    "mode": {
+      "options": {
+        "vacation": "Urlaub / Pause",
+        "emergency": "Notfall-/Krankheitsmodus",
+        "guest": "Gäste kommen"
+      }
+    },
+    "level": {
+      "options": {
+        "low": "Niedrig",
+        "normal": "Normal",
+        "high": "Hoch"
+      }
+    },
+    "import_mode": {
+      "options": {
+        "merge": "Zusammenführen",
+        "replace": "Alles ersetzen"
+      }
+    }
+  },
+  "services": {
+    "complete_task": {
+      "name": "Aufgabe erledigen",
+      "description": "Hakt eine Aufgabe ab (setzt Unteraufgaben zurück, rotiert, bucht Punkte).",
+      "fields": {
+        "task": {
+          "name": "Aufgabe",
+          "description": "Name oder ID der Aufgabe."
+        },
+        "person": {
+          "name": "Person",
+          "description": "Wer es erledigt hat (Standard: zuständige Person)."
+        }
+      }
+    },
+    "complete_subtask": {
+      "name": "Unteraufgabe abhaken",
+      "description": "Hakt einen Checklistenpunkt einer Aufgabe ab.",
+      "fields": {
+        "task": {
+          "name": "Aufgabe",
+          "description": "Name oder ID."
+        },
+        "subtask": {
+          "name": "Unteraufgabe",
+          "description": "Name, ID oder Position (ab 1)."
+        },
+        "done": {
+          "name": "Erledigt",
+          "description": "Abhaken oder Haken entfernen."
+        },
+        "complete_task_when_all_done": {
+          "name": "Aufgabe automatisch erledigen",
+          "description": "Aufgabe abschließen, wenn alle Unteraufgaben erledigt sind."
+        },
+        "person": {
+          "name": "Person",
+          "description": "Wer es erledigt hat."
+        }
+      }
+    },
+    "snooze_task": {
+      "name": "Aufgabe verschieben",
+      "description": "Verschiebt eine Aufgabe um X Tage (Snooze).",
+      "fields": {
+        "task": {
+          "name": "Aufgabe",
+          "description": "Name oder ID."
+        },
+        "days": {
+          "name": "Tage",
+          "description": "Anzahl Tage (Standard 1)."
+        }
+      }
+    },
+    "remind_later": {
+      "name": "Später heute erinnern",
+      "description": "Blendet die Aufgabe bis zur Uhrzeit aus und löst dann ein Event aus.",
+      "fields": {
+        "task": {
+          "name": "Aufgabe",
+          "description": "Name oder ID."
+        },
+        "time": {
+          "name": "Uhrzeit",
+          "description": "Zeitpunkt der Erinnerung (Standard 19:00)."
+        },
+        "minutes": {
+          "name": "Minuten",
+          "description": "Alternativ: in X Minuten erinnern."
+        }
+      }
+    },
+    "assign_task": {
+      "name": "Aufgabe zuweisen",
+      "description": "Weist eine Aufgabe einer Person zu (leer = Zuweisung entfernen).",
+      "fields": {
+        "task": {
+          "name": "Aufgabe",
+          "description": "Name oder ID."
+        },
+        "person": {
+          "name": "Person",
+          "description": "Name, ID oder person-Entität."
+        }
+      }
+    },
+    "swap_task": {
+      "name": "Aufgabe abgeben / tauschen",
+      "description": "Gibt eine Aufgabe an eine andere Person ab oder tauscht zwei Aufgaben, optional mit Punkte-Ausgleich.",
+      "fields": {
+        "task": {
+          "name": "Aufgabe",
+          "description": "Name oder ID."
+        },
+        "to_person": {
+          "name": "Übernimmt",
+          "description": "Person, die übernimmt."
+        },
+        "from_person": {
+          "name": "Gibt ab",
+          "description": "Standard: aktuell zuständige Person."
+        },
+        "swap_with_task": {
+          "name": "Tausch gegen Aufgabe",
+          "description": "Zweite Aufgabe, die an die abgebende Person geht."
+        },
+        "points_compensation": {
+          "name": "Punkte-Ausgleich",
+          "description": "Punkte vom Abgebenden an den Übernehmenden übertragen."
+        },
+        "compensation_points": {
+          "name": "Ausgleichspunkte",
+          "description": "Betrag überschreiben."
+        }
+      }
+    },
+    "set_energy_level": {
+      "name": "Energie-Level setzen",
+      "description": "Setzt das Energie-Level (niedrig / normal / hoch).",
+      "fields": {
+        "level": {
+          "name": "Level",
+          "description": "Energie-Level."
+        }
+      }
+    },
+    "request_supply": {
+      "name": "Artikel auf Einkaufsliste",
+      "description": "Setzt den Verbrauchsartikel einer Aufgabe auf die Einkaufsliste.",
+      "fields": {
+        "task": {
+          "name": "Aufgabe",
+          "description": "Name oder ID."
+        },
+        "item": {
+          "name": "Artikel",
+          "description": "Artikelname (Standard: alle)."
+        }
+      }
+    },
+    "restock_supply": {
+      "name": "Vorrat auffüllen",
+      "description": "Setzt den Bestand eines Verbrauchsartikels.",
+      "fields": {
+        "task": {
+          "name": "Aufgabe",
+          "description": "Name oder ID."
+        },
+        "item": {
+          "name": "Artikel",
+          "description": "Artikelname."
+        },
+        "stock": {
+          "name": "Bestand",
+          "description": "Neuer Bestand."
+        }
+      }
+    },
+    "set_mode": {
+      "name": "Modus setzen",
+      "description": "Urlaub/Pause (Haushalt oder Person), Notfall-/Krankheitsmodus, Gäste kommen.",
+      "fields": {
+        "mode": {
+          "name": "Modus",
+          "description": "Modus."
+        },
+        "enabled": {
+          "name": "Aktiv",
+          "description": "An oder aus."
+        },
+        "person": {
+          "name": "Person",
+          "description": "Nur bei Urlaub: einzelne Person."
+        }
+      }
+    },
+    "export_data": {
+      "name": "Daten exportieren",
+      "description": "Exportiert Bereiche, Personen und Aufgaben als JSON/YAML (Backup). Liefert den Inhalt oder schreibt eine Datei.",
+      "fields": {
+        "format": {
+          "name": "Format",
+          "description": "JSON oder YAML."
+        },
+        "path": {
+          "name": "Dateipfad",
+          "description": "Optional, z. B. hausorganisator_backup.json (relativ zu /config)."
+        },
+        "include_history": {
+          "name": "Verlauf einschließen",
+          "description": "Auch den Erledigungsverlauf exportieren."
+        }
+      }
+    },
+    "import_data": {
+      "name": "Daten importieren",
+      "description": "Importiert ein Backup oder Aufgaben-Vorlagen (JSON/YAML als Objekt, Text oder Datei).",
+      "fields": {
+        "data": {
+          "name": "Daten",
+          "description": "Objekt mit areas/persons/tasks."
+        },
+        "content": {
+          "name": "Text",
+          "description": "JSON- oder YAML-Text."
+        },
+        "path": {
+          "name": "Dateipfad",
+          "description": "JSON-/YAML-Datei (relativ zu /config)."
+        },
+        "mode": {
+          "name": "Modus",
+          "description": "Zusammenführen oder alles ersetzen."
+        }
+      }
+    },
+    "get_guest_checklist": {
+      "name": "Gäste-Checkliste abrufen",
+      "description": "Liefert die priorisierte Schnell-Checkliste der Gästebereiche.",
+      "fields": {}
+    }
+  }
+}

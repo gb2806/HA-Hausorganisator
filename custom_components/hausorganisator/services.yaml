@@ -1,0 +1,180 @@
+complete_task:
+  fields:
+    task:
+      required: true
+      selector:
+        text:
+    person:
+      selector:
+        text:
+complete_subtask:
+  fields:
+    task:
+      required: true
+      selector:
+        text:
+    subtask:
+      required: true
+      selector:
+        text:
+    done:
+      selector:
+        boolean:
+    complete_task_when_all_done:
+      selector:
+        boolean:
+    person:
+      selector:
+        text:
+snooze_task:
+  fields:
+    task:
+      required: true
+      selector:
+        text:
+    days:
+      selector:
+        number:
+          min: 0
+          max: 1000
+          mode: box
+remind_later:
+  fields:
+    task:
+      required: true
+      selector:
+        text:
+    time:
+      selector:
+        time:
+    minutes:
+      selector:
+        number:
+          min: 0
+          max: 1000
+          mode: box
+assign_task:
+  fields:
+    task:
+      required: true
+      selector:
+        text:
+    person:
+      selector:
+        text:
+swap_task:
+  fields:
+    task:
+      required: true
+      selector:
+        text:
+    to_person:
+      required: true
+      selector:
+        text:
+    from_person:
+      selector:
+        text:
+    swap_with_task:
+      selector:
+        text:
+    points_compensation:
+      selector:
+        boolean:
+    compensation_points:
+      selector:
+        number:
+          min: 0
+          max: 1000
+          mode: box
+set_energy_level:
+  fields:
+    level:
+      required: true
+      selector:
+        select:
+          translation_key: level
+          options:
+            - low
+            - normal
+            - high
+request_supply:
+  fields:
+    task:
+      required: true
+      selector:
+        text:
+    item:
+      selector:
+        text:
+restock_supply:
+  fields:
+    task:
+      required: true
+      selector:
+        text:
+    item:
+      required: true
+      selector:
+        text:
+    stock:
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 1000
+          mode: box
+set_mode:
+  fields:
+    mode:
+      required: true
+      selector:
+        select:
+          translation_key: mode
+          options:
+            - vacation
+            - emergency
+            - guest
+    enabled:
+      required: true
+      selector:
+        boolean:
+    person:
+      selector:
+        text:
+export_data:
+  fields:
+    format:
+      selector:
+        select:
+          translation_key: export_format
+          options:
+            - json
+            - yaml
+    path:
+      selector:
+        text:
+    include_history:
+      selector:
+        boolean:
+import_data:
+  fields:
+    data:
+      selector:
+        object:
+    content:
+      selector:
+        text:
+          multiline: true
+    path:
+      selector:
+        text:
+    mode:
+      selector:
+        select:
+          translation_key: import_mode
+          options:
+            - merge
+            - replace
+get_guest_checklist:
+  fields: {}
