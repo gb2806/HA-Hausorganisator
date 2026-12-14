@@ -510,6 +510,15 @@ const APP_STYLE = `
     background: color-mix(in srgb, var(--card-background-color, #fff) 88%, transparent); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
   .tile2.wanted { border-color: var(--primary-color); }
   .tile2 .name { font-weight: 600; overflow-wrap: anywhere; }
+  ha-card.page { position: static; height: auto; overflow: visible; padding-bottom: 8px; }
+  .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 0 16px;
+    padding: 0 12px; align-items: start; }
+  .col { min-width: 0; }
+  .list { max-height: 430px; overflow-y: auto; overscroll-behavior: contain; padding: 0 2px 2px; }
+  .list.short { max-height: 230px; }
+  ha-card.page .backdrop { position: fixed; z-index: 100; justify-content: center; }
+  ha-card.page .sheet { max-width: 520px; }
+  ha-card.page .toast { position: fixed; z-index: 101; max-width: 520px; margin: 0 auto; }
   .undo { min-height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--divider-color); font-size: 13px; flex: none; }
 `;
 
@@ -531,6 +540,7 @@ class AppCard extends HausCard {
     super();
     this._tab = "todo";
     this._who = "";       // Personenfilter
+    this._room = "";      // Raumfilter (nur Seitenansicht)
     this._sheet = null;   // { id, step: "info" | "who" }
     this.shadowRoot.addEventListener("change", (ev) => {
       const el = ev.target;
@@ -599,6 +609,7 @@ class AppCard extends HausCard {
       case "info": this._sheet = { id: d.id, step: "info" }; this._render(); break;
       case "ask": this._sheet = { id: d.id, step: "who" }; this._render(); break;
       case "close": this._sheet = null; this._render(); break;
+      case "filter-room": this._room = this._room === d.id ? "" : d.id; this._render(); break;
       case "demand": this._sheet = { id: d.id, step: "demand" }; this._render(); break;
       case "request": {
         const task = this._data.tasks.find((t) => t.id === d.id);
@@ -675,10 +686,18 @@ class AppCard extends HausCard {
     }).join("")}</div>`);
   }
 
-  _todo(data) {
-    const due = this._filtered(sortTasks(active(data).filter((t) => t.due <= data.today)));
-    const list = due.map((t) => this._item(t)).join("");
-    const done = data.history.filter((h) => h.date === data.today).map((h) => this._doneRow(h, data)).join("");
+  _dueList(data) {
+    const due = this._filtered(sortTasks(active(data).filter((t) => t.due <= data.today)))
+      .filter((t) => !this._room || t.area_id === this._room);
+    return due.map((t) => this._item(t)).join("") || `<div class="item muted">${icon("mdi:check-circle-outline")}
+      <div class="grow">Alles erledigt.</div></div>`;
+  }
+
+  _doneList(data) {
+    return data.history.filter((h) => h.date === data.today).map((h) => this._doneRow(h, data)).join("");
+  }
+
+  _hints(data) {
     const hints = [];
     for (const t of data.tasks) {
       for (const s of t.supplies) {
@@ -691,12 +710,42 @@ class AppCard extends HausCard {
           t.warranty_days_left < 0 ? "Garantie abgelaufen" : `Garantie endet in ${t.warranty_days_left} Tagen`, t.name]);
       }
     }
-    return this._group("Jetzt zu tun", list || `<div class="item muted">${icon("mdi:check-circle-outline")}
-        <div class="grow">Alles erledigt.</div></div>`) +
-      this._demand(data) +
-      this._group("Heute erledigt", done) +
-      this._group("Hinweise", hints.map(([ic, text, name]) =>
-        `<div class="item muted">${icon(ic)}<div class="grow"><div>${esc(text)}</div><div class="meta">${esc(name)}</div></div></div>`).join(""));
+    return hints.map(([ic, text, name]) =>
+      `<div class="item muted">${icon(ic)}<div class="grow"><div>${esc(text)}</div><div class="meta">${esc(name)}</div></div></div>`).join("");
+  }
+
+  _todo(data) {
+    return this._group("Jetzt zu tun", this._dueList(data)) + this._demand(data) +
+      this._group("Heute erledigt", this._doneList(data)) + this._group("Hinweise", this._hints(data));
+  }
+
+  _roomTiles(data) {
+    if (!data.areas.length) return "";
+    const tasks = active(data);
+    return `<div class="demand">${data.areas.map((a) => {
+      const due = tasks.filter((t) => t.area_id === a.id && t.due <= data.today).length;
+      return `<button class="tile2 ${this._room === a.id ? "wanted" : ""}" data-do="filter-room" data-id="${esc(a.id)}"
+        aria-pressed="${this._room === a.id}">${icon(a.icon || "mdi:home-outline")}
+        <div class="name">${esc(a.name)}</div><div class="meta">${due ? `${due} zu tun` : "✔ fertig"}</div></button>`;
+    }).join("")}</div>`;
+  }
+
+  // Alles auf einer Seite: links arbeiten, rechts der Überblick (auf dem Handy untereinander)
+  _page(data) {
+    const room = data.areas.find((a) => a.id === this._room);
+    const done = this._doneList(data);
+    return `<div class="columns">
+      <div class="col">
+        ${this._group(room ? `Jetzt zu tun – ${room.name}` : "Jetzt zu tun", `<div class="list" data-key="due">${this._dueList(data)}</div>`)}
+        ${room ? `<button class="undo" data-do="filter-room" data-id="${esc(room.id)}">Alle Räume zeigen</button>` : ""}
+        ${this._demand(data)}
+        ${this._group("Heute erledigt", done && `<div class="list short" data-key="done">${done}</div>`)}
+      </div>
+      <div class="col">
+        ${this._group("Räume – antippen zum Filtern", this._roomTiles(data))}
+        ${this._group("Hinweise", this._hints(data))}
+        ${this._team(data)}
+      </div></div>`;
   }
 
   _planned(data) {
@@ -796,31 +845,35 @@ class AppCard extends HausCard {
       ["done", "Verlauf"], ["team", "Team"]].map(([id, label]) =>
       `<button class="${this._tab === id ? "on" : ""}" data-do="tab" data-tab="${id}">${label}</button>`).join("");
 
+    const page = this._config.layout === "page";
+    if (this._room && (!page || !data.areas.some((a) => a.id === this._room))) this._room = "";
     let filters = "";
-    if ((this._tab === "todo" || this._tab === "plan") && data.persons.length > 1) {
+    if ((page || this._tab === "todo" || this._tab === "plan") && data.persons.length > 1) {
       filters = `<div class="filters">${[{ id: "", name: "Alle" }, ...data.persons].map((p) =>
         `<button class="chip ${this._who === p.id ? "on" : ""}" data-do="who" data-id="${esc(p.id)}">${esc(p.name)}</button>`).join("")}</div>`;
     }
-    const content = { todo: () => this._todo(data), plan: () => this._planned(data),
+    const content = page ? this._page(data) : { todo: () => this._todo(data), plan: () => this._planned(data),
       done: () => this._history(data), team: () => this._team(data) }[this._tab]();
     const date = new Date(`${data.today}T12:00:00`)
       .toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
     const height = Number(this._config.height) || 640;
     const html = `<style>${STYLE}${APP_STYLE}</style>
-      <ha-card class="app ${this._config.transparent === false ? "" : "clear"}" style="--app-height:${height}px">
+      <ha-card class="app ${page ? "page" : ""} ${this._config.transparent === false ? "" : "clear"}" style="--app-height:${height}px">
         <div class="apphead"><div class="title">${esc(this._config.title || date)}</div>
           <div class="summary">${esc(summary)}</div></div>
-        <div class="nav">${tabs}</div>${filters}
-        <div class="scroll">${content}</div>
+        ${page ? "" : `<div class="nav">${tabs}</div>`}${filters}
+        ${page ? content : `<div class="scroll">${content}</div>`}
         ${this._sheetHtml(data)}
         ${this._toastText && !this._sheet ? `<div class="toast" role="status">${esc(this._toastText)}</div>` : ""}
       </ha-card>`;
     // Nur neu zeichnen, wenn sich etwas geändert hat; Scrollposition behalten.
     if (html === this._last) return;
     this._last = html;
-    const top = this.shadowRoot.querySelector(".scroll")?.scrollTop || 0;
+    const scrolled = [...this.shadowRoot.querySelectorAll(".scroll, .list")].map((el) => [el.dataset.key || "", el.scrollTop]);
     this.shadowRoot.innerHTML = html;
-    this.shadowRoot.querySelector(".scroll").scrollTop = top;
+    for (const el of this.shadowRoot.querySelectorAll(".scroll, .list")) {
+      el.scrollTop = scrolled.find(([key]) => key === (el.dataset.key || ""))?.[1] || 0;
+    }
   }
 }
 

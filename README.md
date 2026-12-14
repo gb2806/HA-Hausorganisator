@@ -290,6 +290,7 @@ Dashboard bearbeiten → **Karte hinzufügen** → nach „Hausorganisator“ su
 
 **Alles in einer Karte** (empfohlen): `type: custom:hausorganisator-app-card`
 Optionen: `height` (Pixel, Standard 640), `transparent` (Standard `true`), `title`.
+`layout: page` zeigt alles auf einer Seite statt in Reitern.
 
 ```yaml
 type: custom:hausorganisator-overview-card   # Heute / Woche / Monat
