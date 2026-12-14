@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 DOMAIN = "hausorganisator"
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 STORAGE_KEY = f"{DOMAIN}.data"
 STORAGE_VERSION = 1
 UPDATE_INTERVAL_SECONDS = 60
@@ -45,7 +45,7 @@ DEFAULT_SETTINGS: dict = {
 }
 
 # ---------------------------------------------------------------- Auswahllisten
-REPEAT_TYPES = ["once", "daily", "every_x_days", "weekly", "every_x_weeks", "monthly", "every_x_months"]
+REPEAT_TYPES = ["once", "daily", "every_x_days", "weekly", "every_x_weeks", "monthly", "every_x_months", "on_demand"]
 WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 ENERGY_LEVELS = ["low", "normal", "high"]
 SEASONS = ["spring", "summer", "autumn", "winter"]

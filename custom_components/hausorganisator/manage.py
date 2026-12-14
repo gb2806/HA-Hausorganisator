@@ -138,9 +138,17 @@ async def async_save(coordinator: HausCoordinator, kind: str, item_id: str | Non
             values["subtasks"] = parse_subtasks_text(values.pop("subtasks_text"), existing.get("subtasks"))
         if "supplies_text" in values:
             values["supplies"] = parse_supplies_text(values.pop("supplies_text"), existing.get("supplies"))
+        today = dt_util.now().date().isoformat()
+        repeat = values.get("repeat_type") or existing.get("repeat_type") or "once"
+        if repeat == "on_demand":
+            # Ohne Termin; eine bereits angeforderte Aufgabe bleibt auf der Liste
+            values.pop("next_due", None)
+            if existing.get("repeat_type") != "on_demand":
+                values["next_due"] = None
+        elif not item_id or existing.get("repeat_type") == "on_demand":
+            values["next_due"] = values.get("next_due") or today
         if not item_id:
             values.setdefault("repeat_type", "once")
-            values["next_due"] = values.get("next_due") or dt_util.now().date().isoformat()
 
     if item_id:
         await getattr(coordinator, f"async_update_{kind}")(item_id, values)
@@ -180,7 +188,22 @@ async def ws_remove(hass: HomeAssistant, connection: websocket_api.ActiveConnect
     connection.send_result(msg["id"])
 
 
+@websocket_api.websocket_command({
+    vol.Required("type"): f"{DOMAIN}/undo",
+    vol.Required("history_id"): cv.string,
+})
+@websocket_api.async_response
+async def ws_undo(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    try:
+        await _coordinator(hass).async_undo(msg["history_id"])
+    except HomeAssistantError as err:
+        connection.send_error(msg["id"], "invalid", str(err))
+        return
+    connection.send_result(msg["id"])
+
+
 @callback
 def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_save)
     websocket_api.async_register_command(hass, ws_remove)
+    websocket_api.async_register_command(hass, ws_undo)

@@ -303,7 +303,8 @@
         "weekly": "Weekly (weekdays)",
         "every_x_weeks": "Every X weeks",
         "monthly": "Monthly (day of month)",
-        "every_x_months": "Every X months"
+        "every_x_months": "Every X months",
+        "on_demand": "On demand (no date)"
       }
     },
     "weekday": {
@@ -611,6 +612,20 @@
       "name": "Get guest checklist",
       "description": "Returns the prioritised quick checklist of the guest areas.",
       "fields": {}
+    },
+    "request_task": {
+      "name": "Request task",
+      "description": "Puts an on-demand task on the list.",
+      "fields": {
+        "task": {
+          "name": "Task",
+          "description": "Name or ID"
+        },
+        "wanted": {
+          "name": "Wanted",
+          "description": "Off removes it again"
+        }
+      }
     }
   }
 }

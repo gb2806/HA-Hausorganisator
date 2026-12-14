@@ -316,6 +316,8 @@ class HausOptionsFlow(OptionsFlow):
     def _basic_values(self, ui: dict) -> dict:
         editing = self.coordinator.tasks.get(self._edit_id or "", {})
         due = ui.get("next_due") or editing.get("next_due") or dt_util.now().date().isoformat()
+        if ui["repeat_type"] == "on_demand":
+            due = editing.get("next_due") if editing.get("repeat_type") == "on_demand" else None
         dom = ui.get("day_of_month")
         return {
             "name": ui["name"].strip(), "area_id": ui.get("area_id") or None,

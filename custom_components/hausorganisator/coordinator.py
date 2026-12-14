@@ -175,6 +175,8 @@ class HausCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     def _evaluate(self, tid: str, task: dict, today: date, now: datetime) -> dict:
         due = parse_date(task["next_due"])
+        if task.get("repeat_type") == "on_demand" and due and due < today:
+            due = today  # "Bei Bedarf" bleibt offen, wird aber nie überfällig
         if not task["enabled"]:
             state = "disabled"
         elif self._paused(task):
@@ -606,7 +608,16 @@ class HausCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         due = parse_date(task["next_due"])
         on_time = due is None or due >= today
 
+        # Stand vor dem Abhaken merken, damit es rückgängig gemacht werden kann (nur die letzte Erledigung)
+        for old in self.history:
+            if old.get("task_id") == tid:
+                old.pop("undo", None)
+        before = {key: copy.deepcopy(task.get(key)) for key in (
+            "next_due", "person_id", "last_done", "last_done_by", "remind_at", "escalation_notified",
+            "subtasks", "supplies")}
+
         self.store.add_history({
+            "undo": before,
             "id": uuid.uuid4().hex[:10], "type": "done", "task_id": tid, "task_name": task["name"],
             "person_id": pid, "area_id": task.get("area_id"), "date": today.isoformat(),
             "ts": now.isoformat(timespec="seconds"), "points": int(task["points"]),
@@ -641,6 +652,30 @@ class HausCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                      "on_time": on_time, "points": int(task["points"]),
                      "next_due": task["next_due"], "next_person": self.person_name(task.get("person_id"))})
         self.hass.bus.async_fire(EVENT_TASK_COMPLETED, data)
+        self.store.schedule_save()
+        await self.async_refresh()
+
+    async def async_undo(self, history_id: str) -> None:
+        """Nimmt eine heutige Erledigung zurück."""
+        entry = next((e for e in self.history if e.get("id") == history_id), None)
+        today = dt_util.now().date().isoformat()
+        task = self.tasks.get(entry.get("task_id")) if entry else None
+        if not entry or not task or "undo" not in entry or entry["date"] != today:
+            raise ServiceValidationError("Das lässt sich nicht mehr rückgängig machen.")
+        task.update(copy.deepcopy(entry["undo"]))
+        self.history.remove(entry)
+        self.store.schedule_save()
+        await self.async_refresh()
+
+    async def async_request_task(self, task_ref: Any, wanted: bool = True) -> None:
+        """Setzt eine "Bei Bedarf"-Aufgabe auf die Liste oder nimmt sie wieder herunter."""
+        tid = self.resolve_task(task_ref)
+        task = self.tasks[tid]
+        if task.get("repeat_type") != "on_demand":
+            raise ServiceValidationError("Das geht nur bei Aufgaben vom Typ 'Bei Bedarf'.")
+        task["next_due"] = dt_util.now().date().isoformat() if wanted else None
+        task["remind_at"] = None
+        task["escalation_notified"] = 0
         self.store.schedule_save()
         await self.async_refresh()
 

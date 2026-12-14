@@ -173,7 +173,15 @@ class HausCard extends HTMLElement {
         this._open.has(d.id) ? this._open.delete(d.id) : this._open.add(d.id);
         this._render();
         break;
-      case "complete": this._call("complete_task", { task: d.id }); break;
+      case "complete":
+        if (this._data.persons.length) { this._asking = d.id; this._render(); }
+        else this._call("complete_task", { task: d.id });
+        break;
+      case "complete-by":
+        this._asking = null;
+        this._call("complete_task", d.person ? { task: d.id, person: d.person } : { task: d.id });
+        break;
+      case "complete-cancel": this._asking = null; this._render(); break;
       case "snooze": this._call("snooze_task", { task: d.id, days: 1 }); break;
       case "mode": this._call("set_mode", { mode: d.mode, enabled: d.on !== "1" }); break;
       case "vacation": this._call("set_mode", { mode: "vacation", enabled: d.on !== "1", person: d.id }); break;
@@ -210,7 +218,10 @@ class HausCard extends HTMLElement {
         </${more ? "button" : "div"}>
         ${snooze && !done ? `<button class="iconbtn" data-do="snooze" data-id="${esc(task.id)}"
            title="Auf morgen verschieben" aria-label="${esc(task.name)} verschieben">${icon("mdi:clock-plus-outline")}</button>` : ""}
-      </div>${details}`;
+      </div>${this._asking === task.id && !done ? `<div class="details"><div class="meta">Wer hat es erledigt?</div>
+        <div class="chips">${this._data.persons.map((p) => `<button class="chip" data-do="complete-by" data-id="${esc(task.id)}"
+          data-person="${esc(p.id)}">${esc(p.name)}</button>`).join("")}
+          <button class="chip" data-do="complete-cancel">Abbrechen</button></div></div>` : ""}${details}`;
   }
 
   _render() {
@@ -494,8 +505,16 @@ const APP_STYLE = `
   .sheet input { width: 20px; height: 20px; accent-color: var(--primary-color); }
   .toast { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 3; padding: 12px 16px; border-radius: 14px;
     background: var(--primary-text-color); color: var(--primary-background-color, #fff); font-size: 14px; }
-  .explain { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
+  .demand { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+  .tile2 { min-height: 76px; padding: 10px; border-radius: 14px; text-align: left; border: 2px solid transparent;
+    background: color-mix(in srgb, var(--card-background-color, #fff) 88%, transparent); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .tile2.wanted { border-color: var(--primary-color); }
+  .tile2 .name { font-weight: 600; overflow-wrap: anywhere; }
+  .undo { min-height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--divider-color); font-size: 13px; flex: none; }
 `;
+
+const EVERYDAY = ["Spülmaschine ausräumen", "Spülmaschine einräumen", "Wäsche waschen", "Wäsche aufhängen",
+  "Wäsche zusammenlegen", "Müll rausbringen"];
 
 const fmtDay = (iso) => new Date(`${iso}T12:00:00`)
   .toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" });
@@ -512,11 +531,9 @@ class AppCard extends HausCard {
     super();
     this._tab = "todo";
     this._who = "";       // Personenfilter
-    this._room = "";      // Raumfilter
     this._sheet = null;   // { id, step: "info" | "who" }
     this.shadowRoot.addEventListener("change", (ev) => {
       const el = ev.target;
-      if (el.dataset.room !== undefined) { this._room = el.value; this._render(); }
       if (el.dataset.check) {
         this._call("complete_subtask",
           { task: el.dataset.id, subtask: el.dataset.check, done: el.checked, complete_task_when_all_done: false });
@@ -551,6 +568,19 @@ class AppCard extends HausCard {
     }
   }
 
+  async _ws(message, done) {
+    if (this._busy) return;
+    this._busy = true;
+    try {
+      await this._hass.callWS(message);
+      this._toast(done);
+    } catch (err) {
+      this._toast(`Das hat nicht geklappt: ${err.message || err}`);
+    } finally {
+      this._busy = false;
+    }
+  }
+
   _complete(id, personId) {
     const task = this._data.tasks.find((t) => t.id === id);
     const person = this._data.persons.find((p) => p.id === personId);
@@ -569,6 +599,19 @@ class AppCard extends HausCard {
       case "info": this._sheet = { id: d.id, step: "info" }; this._render(); break;
       case "ask": this._sheet = { id: d.id, step: "who" }; this._render(); break;
       case "close": this._sheet = null; this._render(); break;
+      case "demand": this._sheet = { id: d.id, step: "demand" }; this._render(); break;
+      case "request": {
+        const task = this._data.tasks.find((t) => t.id === d.id);
+        const wanted = d.on === "1";
+        this._run("request_task", { task: d.id, wanted },
+          () => `„${task.name}“ ${wanted ? "steht jetzt auf der Liste" : "von der Liste genommen"}.`);
+        break;
+      }
+      case "undo": this._ws({ type: `${DOMAIN}/undo`, history_id: d.id }, "Rückgängig gemacht – steht wieder wie vorher."); break;
+      case "create":
+        this._ws({ type: `${DOMAIN}/save`, kind: "task", data: { name: d.name, repeat_type: "on_demand" } },
+          `„${d.name}“ angelegt.`);
+        break;
       case "by": this._complete(d.task, d.id); break;
       case "later": {
         const task = this._data.tasks.find((t) => t.id === d.id);
@@ -585,9 +628,10 @@ class AppCard extends HausCard {
   _item(t, { button = true } = {}) {
     const today = this._data.today;
     const over = t.due && t.due < today;
+    const demand = t.raw.repeat_type === "on_demand";
     const waits = t.state === "blocked" ? `Erst: ${t.blocked_by}` : STATE_TEXT[t.state];
-    const meta = [over ? dueText(t, today) : null, t.area, t.person || "nicht zugeteilt", `${t.minutes} Min`, waits]
-      .filter(Boolean).join(" · ");
+    const meta = [over ? dueText(t, today) : null, demand ? "bei Bedarf" : null, t.area,
+      t.person ? `dran: ${t.person}` : null, waits].filter(Boolean).join(" · ") || `${t.minutes} Min`;
     return `<div class="item ${over ? "over" : ""} ${button ? "" : "muted"}">
       <button class="grow" data-do="info" data-id="${esc(t.id)}">
         <div class="name">${t.critical ? "❗ " : ""}${esc(t.name)}</div><div class="meta">${esc(meta)}</div></button>
@@ -596,9 +640,7 @@ class AppCard extends HausCard {
     </div>`;
   }
 
-  _filtered(list) {
-    return list.filter((t) => (!this._who || t.person_id === this._who) && (!this._room || t.area_id === this._room));
-  }
+  _filtered(list) { return list.filter((t) => !this._who || t.person_id === this._who); }
 
   _group(label, items, warn = false) {
     return items ? `<div class="group ${warn ? "warn" : ""}">${esc(label)}</div>${items}` : "";
@@ -606,12 +648,37 @@ class AppCard extends HausCard {
 
   _blank(ic, text) { return `<div class="blank">${icon(ic)}<div>${esc(text)}</div></div>`; }
 
+  _doneRow(h, data) {
+    const time = h.ts ? `${h.ts.slice(11, 16)} Uhr` : null;
+    const meta = [h.person ? `✔ ${h.person}` : "✔ ohne Person", time, `${h.points} P`].filter(Boolean).join(" · ");
+    return `<div class="item muted"><div class="grow"><div class="name">${esc(h.task)}</div>
+      <div class="meta">${esc(meta)}</div></div>
+      ${h.undo ? `<button class="undo" data-do="undo" data-id="${esc(h.id)}">Rückgängig</button>` : ""}</div>`;
+  }
+
+  _demand(data) {
+    const tasks = data.tasks.filter((t) => t.raw.repeat_type === "on_demand" && t.raw.enabled)
+      .sort((a, b) => a.name.localeCompare(b.name, "de"));
+    if (!tasks.length) {
+      const have = new Set(data.tasks.map((t) => t.name.toLowerCase()));
+      const chips = EVERYDAY.filter((n) => !have.has(n.toLowerCase())).map((n) =>
+        `<button class="chip" data-do="create" data-name="${esc(n)}">${icon("mdi:plus")}${esc(n)}</button>`).join("");
+      return this._group("Bei Bedarf – antippen zum Anlegen", chips && `<div class="chips">${chips}</div>`);
+    }
+    return this._group("Bei Bedarf – antippen", `<div class="demand">${tasks.map((t) => {
+      const last = data.history.find((h) => h.task_id === t.id);
+      const status = t.due ? "steht auf der Liste" : last
+        ? `zuletzt ${dayName(last.date, data.today).replace("Heute", "heute").replace("Gestern", "gestern")}${last.person ? `, ${last.person}` : ""}`
+        : "noch nie erledigt";
+      return `<button class="tile2 ${t.due ? "wanted" : ""}" data-do="demand" data-id="${esc(t.id)}">
+        <div class="name">${esc(t.name)}</div><div class="meta">${esc(status)}</div></button>`;
+    }).join("")}</div>`);
+  }
+
   _todo(data) {
     const due = this._filtered(sortTasks(active(data).filter((t) => t.due <= data.today)));
-    const over = due.filter((t) => t.due < data.today);
-    const today = due.filter((t) => t.due === data.today);
-    const list = this._group("Überfällig", over.map((t) => this._item(t)).join(""), true) +
-      this._group("Heute", today.map((t) => this._item(t)).join(""));
+    const list = due.map((t) => this._item(t)).join("");
+    const done = data.history.filter((h) => h.date === data.today).map((h) => this._doneRow(h, data)).join("");
     const hints = [];
     for (const t of data.tasks) {
       for (const s of t.supplies) {
@@ -624,7 +691,10 @@ class AppCard extends HausCard {
           t.warranty_days_left < 0 ? "Garantie abgelaufen" : `Garantie endet in ${t.warranty_days_left} Tagen`, t.name]);
       }
     }
-    return (list || this._blank("mdi:check-circle-outline", "Für heute ist alles erledigt.")) +
+    return this._group("Jetzt zu tun", list || `<div class="item muted">${icon("mdi:check-circle-outline")}
+        <div class="grow">Alles erledigt.</div></div>`) +
+      this._demand(data) +
+      this._group("Heute erledigt", done) +
       this._group("Hinweise", hints.map(([ic, text, name]) =>
         `<div class="item muted">${icon(ic)}<div class="grow"><div>${esc(text)}</div><div class="meta">${esc(name)}</div></div></div>`).join(""));
   }
@@ -644,10 +714,7 @@ class AppCard extends HausCard {
     const groups = new Map();
     for (const h of data.history) {
       const key = dayName(h.date, data.today);
-      const time = h.ts ? `${h.ts.slice(11, 16)} Uhr` : null;
-      const meta = [h.person ? `von ${h.person}` : "ohne Person", time, `${h.points} Punkte`].filter(Boolean).join(" · ");
-      groups.set(key, (groups.get(key) || "") + `<div class="item muted">${icon("mdi:check-circle")}
-        <div class="grow"><div class="name">${esc(h.task)}</div><div class="meta">${esc(meta)}</div></div></div>`);
+      groups.set(key, (groups.get(key) || "") + this._doneRow(h, data));
     }
     return [...groups].map(([k, v]) => this._group(k, v)).join("") ||
       this._blank("mdi:history", "Noch nichts erledigt.");
@@ -676,7 +743,14 @@ class AppCard extends HausCard {
     if (!t) return "";
     const close = `<button class="btn plain" data-do="close">Abbrechen</button>`;
     let inner;
-    if (this._sheet.step === "who") {
+    if (this._sheet.step === "demand") {
+      inner = `<h3>${esc(t.name)}</h3>
+        <div class="meta">${t.due ? "Steht auf der Liste „Jetzt zu tun“." : "Was möchtest du tun?"}</div><div class="actions">
+        <button class="btn" data-do="ask" data-id="${esc(t.id)}">${icon("mdi:check")}Habe ich erledigt</button>
+        <button class="btn plain" data-do="request" data-id="${esc(t.id)}" data-on="${t.due ? 0 : 1}">
+          ${t.due ? "Doch nicht nötig – von der Liste nehmen" : "Muss gemacht werden – auf die Liste"}</button>
+        ${close}</div>`;
+    } else if (this._sheet.step === "who") {
       const me = data.persons.find((p) => this._hass.states[p.person_entity]?.attributes?.user_id === this._hass.user?.id);
       const first = t.person_id || me?.id;
       const people = [...data.persons].sort((a, b) => (b.id === first) - (a.id === first));
@@ -699,7 +773,9 @@ class AppCard extends HausCard {
         <div class="actions">
           ${t.state !== "blocked" ? `<button class="btn" data-do="ask" data-id="${esc(t.id)}">
             ${isDue ? "Erledigt" : "Schon jetzt erledigt"}</button>` : ""}
-          <button class="btn plain" data-do="later" data-id="${esc(t.id)}">Um einen Tag verschieben</button>
+          ${t.raw.repeat_type === "on_demand"
+            ? (t.due ? `<button class="btn plain" data-do="request" data-id="${esc(t.id)}" data-on="0">Doch nicht nötig</button>` : "")
+            : `<button class="btn plain" data-do="later" data-id="${esc(t.id)}">Um einen Tag verschieben</button>`}
           <button class="btn plain" data-do="close">Schließen</button></div>`;
     }
     return `<div class="backdrop"><div class="sheet" role="dialog">${inner}</div></div>`;
@@ -709,7 +785,6 @@ class AppCard extends HausCard {
     const data = this._data;
     if (this._error || !data?.ready) { this._last = null; super._render(); return; }
     if (this._who && !data.persons.some((p) => p.id === this._who)) this._who = "";
-    if (this._room && !data.areas.some((a) => a.id === this._room)) this._room = "";
 
     const due = active(data).filter((t) => t.due <= data.today);
     const over = due.filter((t) => t.due < data.today).length;
@@ -717,19 +792,14 @@ class AppCard extends HausCard {
     const mode = data.modes.vacation ? "Urlaubsmodus: Aufgaben pausieren. "
       : data.modes.emergency ? "Notfallmodus: nur Kritisches. " : data.modes.guest ? "Gästemodus. " : "";
     const summary = `${mode}${due.length} offen${over ? `, davon ${over} überfällig` : ""} · ${doneToday} heute erledigt`;
-    const tabs = [["todo", `Zu tun${due.length ? ` (${due.length})` : ""}`], ["plan", "Geplant"],
-      ["done", "Erledigt"], ["team", "Team"]].map(([id, label]) =>
+    const tabs = [["todo", `Start${due.length ? ` (${due.length})` : ""}`], ["plan", "Geplant"],
+      ["done", "Verlauf"], ["team", "Team"]].map(([id, label]) =>
       `<button class="${this._tab === id ? "on" : ""}" data-do="tab" data-tab="${id}">${label}</button>`).join("");
 
     let filters = "";
-    if (this._tab === "todo" || this._tab === "plan") {
-      filters = [{ id: "", name: "Alle" }, ...data.persons].map((p) =>
-        `<button class="chip ${this._who === p.id ? "on" : ""}" data-do="who" data-id="${esc(p.id)}">${esc(p.name)}</button>`).join("");
-      if (data.areas.length) {
-        filters += `<select data-room aria-label="Raum"><option value="">Alle Räume</option>${data.areas.map((a) =>
-          `<option value="${esc(a.id)}" ${this._room === a.id ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</select>`;
-      }
-      filters = `<div class="filters">${filters}</div>`;
+    if ((this._tab === "todo" || this._tab === "plan") && data.persons.length > 1) {
+      filters = `<div class="filters">${[{ id: "", name: "Alle" }, ...data.persons].map((p) =>
+        `<button class="chip ${this._who === p.id ? "on" : ""}" data-do="who" data-id="${esc(p.id)}">${esc(p.name)}</button>`).join("")}</div>`;
     }
     const content = { todo: () => this._todo(data), plan: () => this._planned(data),
       done: () => this._history(data), team: () => this._team(data) }[this._tab]();

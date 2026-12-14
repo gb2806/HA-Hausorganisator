@@ -178,3 +178,15 @@ import_data:
             - replace
 get_guest_checklist:
   fields: {}
+
+request_task:
+  fields:
+    task:
+      required: true
+      example: "Spülmaschine ausräumen"
+      selector:
+        text:
+    wanted:
+      default: true
+      selector:
+        boolean:

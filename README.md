@@ -274,6 +274,11 @@ action:
 ```
 (Pfad relativ zu `/config`; außerhalb muss er in `allowlist_external_dirs` stehen.)
 
+## Aufgaben „Bei Bedarf“
+Für Dinge ohne festen Tag (Spülmaschine, Wäsche): Wiederholung **Bei Bedarf**. Auf der Startseite antippen →
+„Habe ich erledigt“ oder „Auf die Liste“. Per Automation: Dienst `hausorganisator.request_task`
+(z. B. wenn die Spülmaschine fertig ist).
+
 ## Panel „Haushalt“ in der Seitenleiste
 Für **alle Benutzer**, auch ohne Admin-Rechte: Heute, Aufgaben (Schnelleingabe und Vorschläge), Räume und Personen.
 Die Einstellungen der Integration bleiben Administratoren vorbehalten.

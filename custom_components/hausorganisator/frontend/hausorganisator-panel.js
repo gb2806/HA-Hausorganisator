@@ -6,6 +6,7 @@ const esc = (v) => String(v ?? "").replace(/[&<>"']/g,
 const icon = (name) => `<ha-icon icon="${esc(name)}"></ha-icon>`;
 
 const REPEATS = [
+  ["on_demand", "Bei Bedarf (ohne Termin)", { repeat_type: "on_demand" }],
   ["once", "Einmalig", { repeat_type: "once" }],
   ["daily", "Täglich", { repeat_type: "daily" }],
   ["weekly", "Jede Woche", { repeat_type: "weekly", interval: 1 }],
@@ -13,7 +14,7 @@ const REPEATS = [
   ["monthly", "Jeden Monat", { repeat_type: "monthly", interval: 1 }],
   ["m3", "Alle 3 Monate", { repeat_type: "every_x_months", interval: 3 }],
 ];
-const REPEAT_TYPES = [["once", "Einmalig"], ["daily", "Täglich"], ["every_x_days", "Alle X Tage"],
+const REPEAT_TYPES = [["on_demand", "Bei Bedarf (ohne Termin)"], ["once", "Einmalig"], ["daily", "Täglich"], ["every_x_days", "Alle X Tage"],
   ["weekly", "Jede Woche"], ["every_x_weeks", "Alle X Wochen"], ["monthly", "Jeden Monat"],
   ["every_x_months", "Alle X Monate"]];
 const WEEKDAYS = [["mon", "Mo"], ["tue", "Di"], ["wed", "Mi"], ["thu", "Do"], ["fri", "Fr"], ["sat", "Sa"], ["sun", "So"]];
@@ -30,7 +31,7 @@ const ROOMS = [["Küche", "room", "mdi:silverware-fork-knife"], ["Bad", "room", 
 
 // Aufgaben-Vorschläge: [Name, Wiederholung (Kürzel aus REPEATS), Minuten]
 const IDEAS = {
-  küche: [["Spülmaschine ausräumen", "daily", 10], ["Arbeitsflächen wischen", "daily", 5], ["Müll rausbringen", "weekly", 5],
+  küche: [["Spülmaschine ausräumen", "on_demand", 10], ["Spülmaschine einräumen", "on_demand", 5], ["Arbeitsflächen wischen", "daily", 5], ["Müll rausbringen", "on_demand", 5],
     ["Herd reinigen", "weekly", 15], ["Kühlschrank auswischen", "monthly", 20]],
   bad: [["Toilette putzen", "weekly", 10], ["Waschbecken und Spiegel", "weekly", 10], ["Dusche reinigen", "weekly", 15],
     ["Handtücher wechseln", "weekly", 5]],
@@ -38,7 +39,7 @@ const IDEAS = {
   schlafzimmer: [["Bettwäsche wechseln", "w2", 15], ["Staubsaugen", "weekly", 10], ["Lüften", "daily", 5]],
   kinderzimmer: [["Aufräumen", "daily", 10], ["Staubsaugen", "weekly", 10], ["Bettwäsche wechseln", "w2", 15]],
   flur: [["Boden wischen", "weekly", 10], ["Schuhe aufräumen", "weekly", 5]],
-  waschküche: [["Wäsche waschen", "weekly", 10], ["Wäsche aufhängen", "weekly", 10], ["Flusensieb reinigen", "monthly", 5]],
+  waschküche: [["Wäsche waschen", "on_demand", 10], ["Wäsche aufhängen", "on_demand", 10], ["Wäsche zusammenlegen", "on_demand", 15], ["Flusensieb reinigen", "monthly", 5]],
   garten: [["Rasen mähen", "weekly", 45], ["Unkraut jäten", "w2", 30], ["Gartenabfall wegbringen", "monthly", 20]],
   pflanzen: [["Blumen gießen", "weekly", 10], ["Pflanzen düngen", "monthly", 10]],
   haustiere: [["Tier füttern", "daily", 5], ["Käfig oder Klo reinigen", "weekly", 15]],
@@ -174,6 +175,8 @@ class HausPanel extends HTMLElement {
       if (el) this._action(el.dataset);
       else if (ev.target.classList.contains("backdrop")) this._close();
     });
+    const { repeat, when } = root.getElementById("quick").elements;
+    repeat.addEventListener("change", () => { when.disabled = repeat.value === "on_demand"; });
     root.getElementById("quick").addEventListener("submit", (ev) => { ev.preventDefault(); this._quickAdd(); });
     customElements.whenDefined("hausorganisator-app-card").then(() => {
       this._card = document.createElement("hausorganisator-app-card");
@@ -238,10 +241,11 @@ class HausPanel extends HTMLElement {
   _taskRow(t) {
     const raw = t.raw;
     let repeat = (REPEAT_TYPES.find((r) => r[0] === raw.repeat_type) || ["", ""])[1].replace(" X ", ` ${raw.interval} `);
-    const due = !raw.enabled ? "deaktiviert" : t.due ? `fällig ${t.due.slice(8, 10)}.${t.due.slice(5, 7)}.` : "erledigt";
+    const demand = raw.repeat_type === "on_demand";
+    const due = !raw.enabled ? "deaktiviert" : demand ? (t.due ? "steht auf der Liste" : "ohne Termin") : t.due ? `fällig ${t.due.slice(8, 10)}.${t.due.slice(5, 7)}.` : "erledigt";
     return `<button class="row ${raw.enabled ? "" : "off"}" data-do="edit-task" data-id="${esc(t.id)}">
       <div class="grow"><div class="name">${t.critical ? "❗ " : ""}${esc(t.name)}</div>
-        <div class="meta">${esc([repeat, due, t.person || "niemand zugeteilt", `${t.minutes} Min`].join(" · "))}</div></div>
+        <div class="meta">${esc([demand ? "Bei Bedarf" : repeat, due, t.person || "niemand zugeteilt", `${t.minutes} Min`].join(" · "))}</div></div>
       ${icon("mdi:pencil-outline")}</button>`;
   }
 
@@ -480,7 +484,7 @@ class HausPanel extends HTMLElement {
         ${this._field("Wiederholung", `<select name="repeat_type">${options(REPEAT_TYPES, r.repeat_type)}</select>`)}
         <div data-for="every">${this._field("Abstand", this._input("interval", r.interval, "number", 'min="1" max="365"'))}</div>
         <div data-for="month">${this._field("Tag im Monat", this._input("day_of_month", r.day_of_month, "number", 'min="1" max="31"'))}</div>
-        ${this._field("Nächste Fälligkeit", this._input("next_due", r.next_due, "date"))}
+        <div data-for="date">${this._field("Nächste Fälligkeit", this._input("next_due", r.next_due, "date"))}</div>
         ${this._field("Dauer (Minuten)", this._input("duration_min", r.duration_min, "number", 'min="1" max="600"'))}
         ${this._field("Punkte", this._input("points", r.points, "number", 'min="1" max="10"'))}</div>
       <div class="field" data-for="week"><div class="label">Wochentage</div>${this._checks("weekdays", WEEKDAYS, r.weekdays)}</div>` +
@@ -520,6 +524,7 @@ class HausPanel extends HTMLElement {
     const form = this.shadowRoot.querySelector("#dialog form");
     const show = () => {
       const type = form.elements.repeat_type.value;
+      form.querySelector("[data-for=date]").hidden = type === "on_demand";
       form.querySelector("[data-for=every]").hidden = !type.startsWith("every_");
       form.querySelector("[data-for=week]").hidden = !["weekly", "every_x_weeks"].includes(type);
       form.querySelector("[data-for=month]").hidden = !["monthly", "every_x_months"].includes(type);

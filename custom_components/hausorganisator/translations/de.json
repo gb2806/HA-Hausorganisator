@@ -303,7 +303,8 @@
         "weekly": "Wöchentlich (Wochentage)",
         "every_x_weeks": "Alle X Wochen",
         "monthly": "Monatlich (Tag im Monat)",
-        "every_x_months": "Alle X Monate"
+        "every_x_months": "Alle X Monate",
+        "on_demand": "Bei Bedarf (ohne Termin)"
       }
     },
     "weekday": {
@@ -611,6 +612,20 @@
       "name": "Gäste-Checkliste abrufen",
       "description": "Liefert die priorisierte Schnell-Checkliste der Gästebereiche.",
       "fields": {}
+    },
+    "request_task": {
+      "name": "Aufgabe anfordern",
+      "description": "Setzt eine Bei-Bedarf-Aufgabe auf die Liste.",
+      "fields": {
+        "task": {
+          "name": "Aufgabe",
+          "description": "Name oder ID"
+        },
+        "wanted": {
+          "name": "Auf die Liste",
+          "description": "Aus = wieder herunternehmen"
+        }
+      }
     }
   }
 }
