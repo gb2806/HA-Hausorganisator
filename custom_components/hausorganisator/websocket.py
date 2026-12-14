@@ -10,9 +10,9 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
-from .const import DOMAIN
+from .const import DOMAIN, TASK_DEFAULTS
 from .coordinator import HausCoordinator
-from .scheduler import parse_date
+from .scheduler import parse_date, subtasks_to_text, supplies_to_text
 
 SIGNAL_UPDATED = f"{DOMAIN}_updated"
 
@@ -32,6 +32,12 @@ def build_payload(coordinator: HausCoordinator) -> dict[str, Any]:
         until = parse_date(task.get("warranty_until"))
         tasks.append({
             **view,
+            # Rohwerte für das Bearbeiten im Panel
+            "raw": {
+                **{key: task.get(key) for key in TASK_DEFAULTS},
+                "subtasks_text": subtasks_to_text(task.get("subtasks") or []),
+                "supplies_text": supplies_to_text(task.get("supplies") or []),
+            },
             "due": view["due"].isoformat() if view["due"] else None,
             "notes": task.get("notes") or "",
             "subtasks": [dict(s) for s in task.get("subtasks") or []],
@@ -43,11 +49,13 @@ def build_payload(coordinator: HausCoordinator) -> dict[str, Any]:
         })
 
     persons = [
-        {**row, "id": pid, "person_entity": coordinator.persons.get(pid, {}).get("person_entity")}
+        {**row, "id": pid, "person_entity": coordinator.persons.get(pid, {}).get("person_entity"),
+         "raw": dict(coordinator.persons.get(pid, {}))}
         for pid, row in data["fairness"].items()
     ]
     areas = [
-        {"id": aid, "name": area["name"], "icon": area.get("icon"), "kind": area.get("kind")}
+        {"id": aid, "name": area["name"], "icon": area.get("icon"), "kind": area.get("kind"),
+         "guest_visible": bool(area.get("guest_visible"))}
         for aid, area in coordinator.areas.items()
     ]
     history = [

@@ -6,6 +6,7 @@ from pathlib import Path
 
 import voluptuous as vol
 
+from homeassistant.components import panel_custom
 from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
@@ -16,7 +17,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.typing import ConfigType
 
-from . import websocket
+from . import manage, websocket
 from .const import DEFAULT_SETTINGS, DOMAIN, ENERGY_LEVELS, MODES, VERSION
 from .coordinator import HausCoordinator
 from .storage import HausStore
@@ -25,6 +26,8 @@ _LOGGER = logging.getLogger(__name__)
 
 CARDS_URL = f"/{DOMAIN}_frontend/hausorganisator-cards.js"
 CARDS_FILE = Path(__file__).parent / "frontend" / "hausorganisator-cards.js"
+PANEL_URL = f"/{DOMAIN}_frontend/hausorganisator-panel.js"
+PANEL_FILE = Path(__file__).parent / "frontend" / "hausorganisator-panel.js"
 
 PLATFORMS: list[Platform] = [
     Platform.TODO,
@@ -84,8 +87,18 @@ def _coordinator(hass: HomeAssistant) -> HausCoordinator:
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Registriert Services und Lovelace-Karten einmalig (unabhängig von der Config-Entry)."""
     websocket.async_register(hass)
-    await hass.http.async_register_static_paths([StaticPathConfig(CARDS_URL, str(CARDS_FILE), False)])
+    manage.async_register(hass)
+    await hass.http.async_register_static_paths([
+        StaticPathConfig(CARDS_URL, str(CARDS_FILE), False),
+        StaticPathConfig(PANEL_URL, str(PANEL_FILE), False),
+    ])
     add_extra_js_url(hass, f"{CARDS_URL}?v={VERSION}")
+    # Eintrag in der Seitenleiste, bewusst auch für Benutzer ohne Admin-Rechte
+    await panel_custom.async_register_panel(
+        hass, frontend_url_path=DOMAIN, webcomponent_name="hausorganisator-panel",
+        module_url=f"{PANEL_URL}?v={VERSION}", sidebar_title="Haushalt", sidebar_icon="mdi:broom",
+        require_admin=False, config={},
+    )
 
     async def complete_task(call: ServiceCall) -> None:
         await _coordinator(hass).async_complete_task(call.data["task"], call.data.get("person"))

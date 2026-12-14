@@ -274,6 +274,11 @@ action:
 ```
 (Pfad relativ zu `/config`; außerhalb muss er in `allowlist_external_dirs` stehen.)
 
+## Panel „Haushalt“ in der Seitenleiste
+Für **alle Benutzer**, auch ohne Admin-Rechte: Heute, Aufgaben (Schnelleingabe und Vorschläge), Räume und Personen.
+Die Einstellungen der Integration bleiben Administratoren vorbehalten.
+Hinweis: Wer angemeldet ist, kann Aufgaben, Räume und Personen auch löschen.
+
 ## Lovelace-Karten
 Die Integration lädt die Karten selbst – keine Ressource und kein Dashboard-Import nötig.
 Dashboard bearbeiten → **Karte hinzufügen** → nach „Hausorganisator“ suchen.
