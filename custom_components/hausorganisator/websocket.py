@@ -62,6 +62,7 @@ def build_payload(coordinator: HausCoordinator) -> dict[str, Any]:
         {
             "id": entry.get("id"), "undo": "undo" in entry and entry["date"] == today.isoformat(),
             "task_id": entry.get("task_id"), "task": entry.get("task_name"),
+            "person_id": entry.get("person_id"),
             "person": coordinator.person_name(entry.get("person_id")), "date": entry["date"],
             "ts": entry.get("ts"), "points": entry.get("points", 0),
         }

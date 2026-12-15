@@ -290,7 +290,7 @@ Dashboard bearbeiten → **Karte hinzufügen** → nach „Hausorganisator“ su
 
 **Alles in einer Karte** (empfohlen): `type: custom:hausorganisator-app-card`
 Optionen: `height` (Pixel, Standard 640), `transparent` (Standard `true`), `title`.
-`layout: page` zeigt alles auf einer Seite statt in Reitern.
+Die Karte zeigt oben klickbare Kennzahlen (Zu tun, Überfällig, Bei Bedarf, Erledigt, Alle, Bereiche, Hinweise, Team). Jede öffnet ein Pop-up über allem; „Alle“ ist die Gesamtübersicht mit Suche und Filter. Haustiere und Pflanzen erscheinen getrennt von den Räumen. `layout: page` wird nicht mehr gebraucht.
 
 ```yaml
 type: custom:hausorganisator-overview-card   # Heute / Woche / Monat

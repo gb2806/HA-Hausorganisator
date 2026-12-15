@@ -29,6 +29,10 @@ const ROOMS = [["Küche", "room", "mdi:silverware-fork-knife"], ["Bad", "room", 
   ["Flur", "room", "mdi:coat-rack"], ["Büro", "room", "mdi:desk"], ["Waschküche", "room", "mdi:washing-machine"],
   ["Garten", "outdoor", "mdi:tree"], ["Haustiere", "pets", "mdi:paw"], ["Pflanzen", "plants", "mdi:flower"]];
 
+const KIND_LABEL = { room: "Räume", outdoor: "Draußen", pets: "Haustiere", plants: "Pflanzen", other: "Sonstiges" };
+const KIND_ICON = { room: "mdi:home-outline", outdoor: "mdi:tree-outline", pets: "mdi:paw", plants: "mdi:flower-outline",
+  other: "mdi:shape-outline" };
+
 // Aufgaben-Vorschläge: [Name, Wiederholung (Kürzel aus REPEATS), Minuten]
 const IDEAS = {
   küche: [["Spülmaschine ausräumen", "on_demand", 10], ["Spülmaschine einräumen", "on_demand", 5], ["Arbeitsflächen wischen", "daily", 5], ["Müll rausbringen", "on_demand", 5],
@@ -154,7 +158,7 @@ class HausPanel extends HTMLElement {
   _build() {
     this.shadowRoot.innerHTML = `<style>${STYLE}</style>
       <header><div class="bar"><ha-menu-button></ha-menu-button><div>Haushalt</div></div>
-        <div class="tabs">${[["today", "Heute"], ["tasks", "Aufgaben"], ["rooms", "Räume"], ["people", "Personen"]]
+        <div class="tabs">${[["today", "Heute"], ["tasks", "Aufgaben"], ["rooms", "Bereiche"], ["people", "Personen"]]
           .map(([id, label]) => `<button data-do="tab" data-id="${id}">${label}</button>`).join("")}</div></header>
       <main>
         <div id="today"></div>
@@ -180,7 +184,7 @@ class HausPanel extends HTMLElement {
     root.getElementById("quick").addEventListener("submit", (ev) => { ev.preventDefault(); this._quickAdd(); });
     customElements.whenDefined("hausorganisator-app-card").then(() => {
       this._card = document.createElement("hausorganisator-app-card");
-      this._card.setConfig({ transparent: true, height: Math.max(520, window.innerHeight - 170) });
+      this._card.setConfig({ transparent: true });
       this._card.hass = this._hass;
       root.getElementById("today").appendChild(this._card);
     });
@@ -268,20 +272,28 @@ class HausPanel extends HTMLElement {
 
   _rooms() {
     const d = this._data;
-    const tiles = d.areas.map((a) => {
+    const tile = (a) => {
       const own = d.tasks.filter((t) => t.area_id === a.id);
       const due = own.filter((t) => t.due && t.due <= d.today && t.raw.enabled).length;
       return `<div class="tile"><button class="open" data-do="open-room" data-id="${esc(a.id)}">
-          ${icon(a.icon || "mdi:home-outline")}<div class="name">${esc(a.name)}</div>
+          ${icon(a.icon || KIND_ICON[a.kind] || "mdi:home-outline")}<div class="name">${esc(a.name)}</div>
           <div class="meta">${own.length} Aufgaben${due ? ` · ${due} fällig` : ""}</div></button>
         <button class="edit" data-do="edit-area" data-id="${esc(a.id)}" aria-label="${esc(a.name)} bearbeiten">${icon("mdi:pencil-outline")}</button></div>`;
+    };
+    const kinds = Object.keys(KIND_LABEL);
+    const tiles = kinds.map((kind) => {
+      const own = d.areas.filter((a) => (a.kind || "room") === kind || (kind === "other" && !kinds.includes(a.kind)));
+      return own.length ? `<div class="label">${KIND_LABEL[kind]}</div><div class="grid">${own.map(tile).join("")}</div>` : "";
     }).join("");
     const have = new Set(d.areas.map((a) => a.name.toLowerCase()));
-    const quick = ROOMS.map((r, i) => have.has(r[0].toLowerCase()) ? "" :
-      `<button class="chip" data-do="add-room" data-index="${i}">${icon(r[2])}${r[0]}</button>`).join("");
-    return `${tiles ? `<div class="grid">${tiles}</div>` : `<div class="blank">Noch keine Räume.</div>`}
-      ${quick ? `<div class="label">Mit einem Tipp anlegen</div><div class="chips" style="margin-bottom:16px">${quick}</div>` : ""}
-      <button class="btn" data-do="edit-area" data-id="">${icon("mdi:plus")}Eigener Raum</button>`;
+    const chip = (r, i) => have.has(r[0].toLowerCase()) ? "" :
+      `<button class="chip" data-do="add-room" data-index="${i}">${icon(r[2])}${r[0]}</button>`;
+    const rooms = ROOMS.map((r, i) => r[1] === "room" ? chip(r, i) : "").join("");
+    const more = ROOMS.map((r, i) => r[1] !== "room" ? chip(r, i) : "").join("");
+    return `${tiles || `<div class="blank">Noch nichts angelegt.</div>`}
+      ${rooms ? `<div class="label">Raum mit einem Tipp anlegen</div><div class="chips" style="margin-bottom:12px">${rooms}</div>` : ""}
+      ${more ? `<div class="label">Garten, Haustiere, Pflanzen</div><div class="chips" style="margin-bottom:16px">${more}</div>` : ""}
+      <button class="btn" data-do="edit-area" data-id="">${icon("mdi:plus")}Eigener Bereich</button>`;
   }
 
   _people() {
