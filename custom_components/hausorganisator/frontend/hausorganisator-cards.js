@@ -511,6 +511,7 @@ const APP_STYLE = `
   .strip { display: flex; align-items: center; gap: 8px; overflow-x: auto; padding: 2px 2px 8px;
     scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
   .strip .chip { flex: none; background: color-mix(in srgb, var(--card-background-color, #fff) 88%, transparent); }
+  .arow { width: 100%; text-align: left; min-height: 48px; border-left-color: var(--divider-color); }
   .sep { flex: none; width: 1px; height: 22px; background: var(--divider-color); }
   .count { min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; font-size: 12px; font-weight: 700; line-height: 20px;
     text-align: center; background: var(--primary-color); color: var(--text-primary-color, #fff); }
@@ -637,6 +638,10 @@ class AppCard extends HausCard {
     });
     this.shadowRoot.addEventListener("input", (ev) => {
       if (ev.target.dataset?.search !== undefined) { this._search = ev.target.value; this._paintDialog(); }
+      if (ev.target.dataset?.newdemand !== undefined) this._newName = ev.target.value;
+    });
+    this.shadowRoot.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" && ev.target.dataset?.newdemand !== undefined) { ev.preventDefault(); this._createDemand(ev.target.value); }
     });
   }
 
@@ -714,6 +719,20 @@ class AppCard extends HausCard {
     });
   }
 
+  // Neuen Bedarf anlegen und gleich fragen, für wann
+  _createDemand(raw) {
+    const name = (raw || "").trim();
+    if (!name) { this._toast("Bitte erst einen Namen eintippen."); return; }
+    const same = this._data.tasks.find((t) => t.name.toLowerCase() === name.toLowerCase());
+    if (same) { this._newName = ""; this._push({ v: "task", id: same.id }); return; }
+    this._do(`create:${name}`, async () => {
+      const res = await this._hass.callWS({ type: `${DOMAIN}/save`, kind: "task", data: { name, repeat_type: "on_demand" } });
+      this._newName = "";
+      this._openAfter = res?.item_id;
+      this._render();
+    });
+  }
+
   _ask(id) {
     const persons = this._data.persons;
     if (persons.length <= 1) this._complete(id, persons[0]?.id);
@@ -774,10 +793,8 @@ class AppCard extends HausCard {
         this._do("undo", () => this._hass.callWS({ type: `${DOMAIN}/undo`, history_id: d.id }),
           "Rückgängig gemacht – steht wieder wie vorher.");
         break;
-      case "create":
-        this._do(`create:${d.name}`, () => this._hass.callWS({ type: `${DOMAIN}/save`, kind: "task",
-          data: { name: d.name, repeat_type: "on_demand" } }), `„${d.name}“ angelegt.`);
-        break;
+      case "create": this._createDemand(d.name); break;
+      case "create-new": this._createDemand(this.shadowRoot.querySelector("[data-newdemand]")?.value); break;
       default: super._action(d);
     }
   }
@@ -898,27 +915,28 @@ class AppCard extends HausCard {
 
     const quick = demand.sort((a, b) => a.name.localeCompare(b.name, "de")).slice(0, 6).map((t) =>
       `<button class="chip ${t.due ? "on" : ""}" data-do="task" data-id="${esc(t.id)}">${esc(t.name)}</button>`).join("");
-    const quickBlock = this._group("Bei Bedarf – schnell erledigen", `<div class="chips wrap">${quick
-      || `<button class="chip" data-do="open" data-view="demand">${icon("mdi:plus")}Einrichten</button>`}
-      ${demand.length > 6 ? `<button class="chip" data-do="open" data-view="demand">+${demand.length - 6} weitere</button>` : ""}</div>`);
+    const quickBlock = this._group("Bei Bedarf", `<button class="btn wide" data-do="open" data-view="demand">${icon("mdi:gesture-tap")}Bedarf öffnen${demand.length ? ` (${demand.length})` : " & neu erstellen"}</button>
+      ${quick ? `<div class="chips wrap" style="margin-top:8px">${quick}</div>` : ""}`);
 
-    const strip = [];
+    const rows = [];
     for (const kind of KIND_ORDER) {
       const own = data.areas.filter((a) => (a.kind || "room") === kind || (kind === "other" && !KIND_ORDER.includes(a.kind)));
       if (!own.length) continue;
-      if (strip.length) strip.push(`<span class="sep"></span>`);
+      rows.push(`<div class="group">${KIND_LABEL[kind]}</div>`);
       for (const a of own) {
-        const n = enabled.filter((t) => t.area_id === a.id && catOf(t, today) === "due").length;
-        strip.push(`<button class="chip" data-do="open" data-view="list" data-kind="room" data-id="${esc(a.id)}">
-          ${icon(areaIcon(a))}${esc(a.name)}${n ? `<span class="count">${n}</span>` : ""}</button>`);
+        const mine = enabled.filter((t) => t.area_id === a.id);
+        const n = mine.filter((t) => catOf(t, today) === "due").length;
+        rows.push(`<button class="item arow" data-do="open" data-view="list" data-kind="room" data-id="${esc(a.id)}">
+          ${icon(areaIcon(a))}<div class="grow name">${esc(a.name)}</div>
+          ${n ? `<span class="count">${n}</span>` : `<span class="meta">${mine.length ? "✔" : "–"}</span>`}${icon("mdi:chevron-right")}</button>`);
       }
     }
-    const areaBlock = data.areas.length ? this._group("Bereiche", `<div class="strip">${strip.join("")}</div>`) : "";
+    const areaBlock = data.areas.length ? `<div class="group">Bereiche</div>` + rows.join("") : "";
 
     return `<div class="apphead"><div><div class="title">${esc(this._config.title || date)}</div>
         <div class="summary">${esc(summary)}</div></div><div class="who">${this._personChips(data)}</div></div>
       <div class="kpis">${kpis}</div>
-      <div class="columns"><div class="col">${nextBlock}</div><div class="col">${quickBlock}${areaBlock}</div></div>`;
+      <div class="columns"><div class="col">${nextBlock}</div><div class="col">${quickBlock}</div><div class="col">${areaBlock}</div></div>`;
   }
 
   /* ------------------------------------------------ Pop-up-Ansichten */
@@ -1028,7 +1046,10 @@ class AppCard extends HausCard {
     }).join("");
     return { title: "Bei Bedarf", sub: "Antippen: erledigt oder auf die Liste setzen",
       body: (tiles ? `<div class="demand">${tiles}</div>` : this._blank("mdi:gesture-tap", "Noch nichts eingerichtet."))
-        + this._group("Neu einrichten – antippen", suggestions && `<div class="chips wrap">${suggestions}</div>`) };
+        + this._group("Neuen Bedarf erstellen", `<div class="chips"><input class="search" type="text" data-newdemand
+            placeholder="z. B. Bad lüften" value="${esc(this._newName || "")}" style="flex:1" aria-label="Name des neuen Bedarfs"
+            autocomplete="off"><button class="btn small" data-do="create-new">${icon("mdi:plus")}Anlegen</button></div>`)
+        + (suggestions ? this._group("Oder antippen", `<div class="chips wrap">${suggestions}</div>`) : "") };
   }
 
   _doneView(data) {
@@ -1079,7 +1100,7 @@ class AppCard extends HausCard {
     return { title: t.name, sub: t.critical ? "❗ wichtig" : "",
       body: `<span class="stat ${cat === "due" && t.due < today ? "over" : ""}">${esc(status)}</span>
         <div class="facts">${facts.map(([k, v]) => `<span class="k">${k}</span><span>${esc(v)}</span>`).join("")}
-        ${t.notes ? `<div class="note">${esc(t.notes)}</div>` : ""}</div>${assign}${subs}${actions}` };
+        ${t.notes ? `<div class="note">${esc(t.notes)}</div>` : ""}</div>${demand ? `${actions}${assign}${subs}` : `${assign}${subs}${actions}`}` };
   }
 
   _askView(view, data) {
@@ -1178,6 +1199,10 @@ class AppCard extends HausCard {
     if (this._error || !data?.ready) { this._last = {}; super._render(); return; }
     if (this._who && !data.persons.some((p) => p.id === this._who)) this._who = "";
     this._ensure();
+    if (this._openAfter && this._task(this._openAfter)) {
+      this._stack.push({ v: "task", id: this._openAfter });
+      this._openAfter = null;
+    }
     this._paintMain(data);
     this._paintDialog();
     this._paintToast();
