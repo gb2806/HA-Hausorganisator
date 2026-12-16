@@ -93,6 +93,21 @@ Im ersten Dialog optional Wetter-Entität, Einkaufsliste (`todo.*`), Ruhezeiten,
    - *Verbrauchsmaterial*: eine Zeile je Artikel im Format `Name;Bestand;Mindestbestand;Verbrauch` (z. B. `Entkalker;2;0;1`; Bestand leer = kein Zähler).
 4. **Einstellungen**: Wetter, Einkaufsliste, Ruhezeiten, Quick-Win-Grenze, Eskalation, Monatsziel, Kalender an/aus.
 
+### Schnell Termine per YAML anlegen
+Unter *Entwicklerwerkzeuge → Aktionen* `hausorganisator.import_data` mit `content`. Einmalige Termine (`events`) verschwinden nach dem Erledigen komplett; `until` ist die Frist („kann schon früher, muss aber nicht“). Aufgaben dürfen auch nur ein Name sein:
+
+```yaml
+events:
+  - {name: Balkon streichen, date: "2026-12-24", until: "2026-12-30", area: Balkon}
+  - {name: Sperrmüll anmelden, in_days: 2}
+tasks:
+  - Gießen
+  - {name: Saugen, area: Küche, repeat_type: weekly, base: completion, deadline_days: 2}   # nach dem Erledigen erst in 7 Tagen
+  - {name: Saugen, area: Flur, repeat_type: every_x_weeks, interval: 2, base: fixed}       # fester Rhythmus
+```
+
+`base`: `completion` = Rhythmus ab Erledigung, `fixed` = fester Tag/Rhythmus, `auto` = Standard. `deadline_days`: Tage nach dem Starttermin, bis die Aufgabe als überfällig gilt. Gleicher Name in verschiedenen Bereichen ist erlaubt.
+
 ### Vorlagen importieren (Beispiel)
 Service `hausorganisator.import_data` mit `content` (YAML oder JSON); Bereiche/Personen werden per Name zugeordnet, fehlende Bereiche automatisch angelegt:
 

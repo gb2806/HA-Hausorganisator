@@ -35,6 +35,7 @@ const KIND_ICON = { room: "mdi:home-outline", outdoor: "mdi:tree-outline", pets:
 
 
 const STYLE = `
+  .mrow { display: grid; grid-template-columns: 1fr minmax(120px, 1.2fr) 64px auto; gap: 8px; align-items: center; margin-bottom: 6px; }
   :host { display: block; height: 100%; overflow-y: auto; background: var(--primary-background-color);
     color: var(--primary-text-color); font-family: var(--ha-font-family-body, Roboto, sans-serif); }
   * { box-sizing: border-box; }
@@ -149,6 +150,7 @@ class HausPanel extends HTMLElement {
         <form id="quick" class="box" hidden>
           <div class="quickline"><input name="name" placeholder="Neue Aufgabe eintippen …" autocomplete="off" aria-label="Neue Aufgabe">
             <button class="btn" type="submit">${icon("mdi:plus")}Anlegen</button></div>
+          <div class="chips" style="margin:8px 0"><button type="button" class="chip" data-do="multi">${icon("mdi:home-group-plus")}Eine Aufgabe für mehrere Räume</button></div>
           <div class="opts"><select name="area_id" aria-label="Raum"></select><select name="person_id" aria-label="Person"></select>
             <select name="when" aria-label="Fällig">${options([["0", "Ab heute"], ["1", "Ab morgen"], ["7", "In einer Woche"]], "0")}</select>
             <select name="repeat" aria-label="Wiederholung">${options(REPEATS.map((r) => [r[0], r[1]]), "weekly")}</select></div>
@@ -253,6 +255,8 @@ class HausPanel extends HTMLElement {
     const kinds = Object.keys(KIND_LABEL);
     const tiles = kinds.map((kind) => {
       const own = d.areas.filter((a) => (a.kind || "room") === kind || (kind === "other" && !kinds.includes(a.kind)));
+      const open = (a) => d.tasks.filter((t) => t.area_id === a.id && t.raw.enabled && t.due && t.due <= d.today).length;
+      own.sort((x, y) => open(y) - open(x) || x.name.localeCompare(y.name, "de"));
       return own.length ? `<div class="label">${KIND_LABEL[kind]}</div><div class="grid">${own.map(tile).join("")}</div>` : "";
     }).join("");
     const have = new Set(d.areas.map((a) => a.name.toLowerCase()));
@@ -297,10 +301,6 @@ class HausPanel extends HTMLElement {
     day.setUTCDate(day.getUTCDate() + Number(f.when.value));
     const data = { name, area_id: f.area_id.value, person_id: f.person_id.value,
       next_due: day.toISOString().slice(0, 10), ...REPEATS.find((r) => r[0] === f.repeat.value)[2] };
-    // Gleicher Name in einem anderen Raum: Raum anhängen statt abzulehnen
-    const same = this._data.tasks.find((t) => t.name.toLowerCase() === name.toLowerCase());
-    const area = this._data.areas.find((a) => a.id === data.area_id);
-    if (same && area && same.area_id !== area.id) data.name = `${name} (${area.name})`;
     if (this._busy) return;
     this._busy = true;
     try {
@@ -344,6 +344,7 @@ class HausPanel extends HTMLElement {
         this._once("area", { name, kind, icon: ic }, `✔ ${name} angelegt`);
         break;
       }
+      case "multi": this._multi(); break;
       case "edit-task": this._editTask(d.id); break;
       case "edit-area": this._editArea(d.id); break;
       case "edit-person": this._editPerson(d.id); break;
@@ -371,9 +372,15 @@ class HausPanel extends HTMLElement {
       this._busy = true;
       try {
         const data = this._edit.collect(ev.target);
-        await this._save(kind, data, id);
-        this._close();
-        this._toast("✔ Gespeichert");
+        if (kind === "multi") {
+          for (const row of data) await this._save("task", row);
+          this._close();
+          this._toast(`✔ ${data.length} Aufgaben angelegt`);
+        } else {
+          await this._save(kind, data, id);
+          this._close();
+          this._toast("✔ Gespeichert");
+        }
       } catch (err) {
         this._error(err);
       } finally {
@@ -444,6 +451,27 @@ class HausPanel extends HTMLElement {
         .map((k) => [k, f.elements[k].value])));
   }
 
+  _multi() {
+    const areas = this._data.areas;
+    if (!areas.length) { this._toast("Lege zuerst Bereiche an."); return; }
+    const kinds = REPEATS.filter((r) => r[0] !== "once").map((r) => [r[0], r[1]]);
+    const rows = areas.map((a) => `<div class="mrow"><label class="check"><input type="checkbox" name="use_${esc(a.id)}">${esc(a.name)}</label>
+        <select name="rep_${esc(a.id)}" aria-label="Rhythmus ${esc(a.name)}">${options(kinds, "weekly")}</select>
+        <input name="min_${esc(a.id)}" type="number" min="1" max="600" value="10" aria-label="Minuten ${esc(a.name)}"><span class="meta">Min</span></div>`).join("");
+    this._open("multi", null, "Aufgabe für mehrere Räume",
+      `<p class="meta">Eine Aufgabe, in jedem gewählten Raum mit eigenem Rhythmus und eigener Dauer.</p>` +
+      this._field("Name (z. B. Saugen)", this._input("name", "", "text", "required")) + `<div class="label">Räume ankreuzen</div>${rows}`,
+      (f) => {
+        const name = f.elements.name.value.trim();
+        const day = this._data.today;
+        const out = areas.filter((a) => f.elements[`use_${a.id}`].checked).map((a) => ({
+          name, area_id: a.id, duration_min: f.elements[`min_${a.id}`].value || 10, next_due: day,
+          ...REPEATS.find((r) => r[0] === f.elements[`rep_${a.id}`].value)[2] }));
+        if (!out.length) throw new Error("Bitte mindestens einen Raum ankreuzen.");
+        return out;
+      });
+  }
+
   _editTask(id) {
     const task = this._data.tasks.find((t) => t.id === id);
     if (!task) return;
@@ -456,9 +484,12 @@ class HausPanel extends HTMLElement {
       `<div class="opts">${this._field("Raum", `<select name="area_id">${options(areas, r.area_id, "Ohne Raum")}</select>`)}
         ${this._field("Zuständig", `<select name="person_id">${options(people, r.person_id, "Niemand")}</select>`)}
         ${this._field("Wiederholung", `<select name="repeat_type">${options(REPEAT_TYPES, r.repeat_type)}</select>`)}
+        <div data-for="base">${this._field("Nächster Termin", `<select name="base">${options([["auto", "Automatisch"],
+          ["completion", "Ab Erledigung (z. B. Saugen: erst in 7 Tagen)"], ["fixed", "Fester Tag / fester Rhythmus"]], r.base || "auto")}</select>`)}</div>
         <div data-for="every">${this._field("Abstand", this._input("interval", r.interval, "number", 'min="1" max="365"'))}</div>
         <div data-for="month">${this._field("Tag im Monat", this._input("day_of_month", r.day_of_month, "number", 'min="1" max="31"'))}</div>
         <div data-for="date">${this._field("Nächste Fälligkeit", this._input("next_due", r.next_due, "date"))}</div>
+        ${this._field("Erledigen bis (Tage nach Start, leer = ohne Frist)", this._input("deadline_days", r.deadline_days, "number", 'min="0" max="365"'))}
         ${this._field("Dauer (Minuten)", this._input("duration_min", r.duration_min, "number", 'min="1" max="600"'))}
         ${this._field("Punkte", this._input("points", r.points, "number", 'min="1" max="10"'))}</div>
       <div class="field" data-for="week"><div class="label">Wochentage</div>${this._checks("weekdays", WEEKDAYS, r.weekdays)}</div>` +
@@ -482,7 +513,7 @@ class HausPanel extends HTMLElement {
         const el = f.elements;
         const data = {};
         for (const k of ["name", "area_id", "person_id", "repeat_type", "day_of_month", "next_due", "notes", "depends_on",
-          "energy", "window_start", "window_end", "maintenance_note", "warranty_until"]) data[k] = el[k].value;
+          "energy", "window_start", "window_end", "maintenance_note", "warranty_until", "base", "deadline_days"]) data[k] = el[k].value;
         for (const k of ["interval", "duration_min", "points"]) if (el[k].value) data[k] = el[k].value;
         for (const k of ["critical", "enabled", "weekend_pref", "weather_dependent"]) data[k] = el[k].checked;
         for (const k of ["weekdays", "rotation", "seasons"]) {
@@ -499,6 +530,7 @@ class HausPanel extends HTMLElement {
     const show = () => {
       const type = form.elements.repeat_type.value;
       form.querySelector("[data-for=date]").hidden = type === "on_demand";
+      form.querySelector("[data-for=base]").hidden = ["on_demand", "once"].includes(type);
       form.querySelector("[data-for=every]").hidden = !type.startsWith("every_");
       form.querySelector("[data-for=week]").hidden = !["weekly", "every_x_weeks"].includes(type);
       form.querySelector("[data-for=month]").hidden = !["monthly", "every_x_months"].includes(type);

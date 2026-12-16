@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 DOMAIN = "hausorganisator"
-VERSION = "1.6.4"
+VERSION = "1.7.0"
 STORAGE_KEY = f"{DOMAIN}.data"
 STORAGE_VERSION = 1
 UPDATE_INTERVAL_SECONDS = 60
@@ -45,6 +45,7 @@ DEFAULT_SETTINGS: dict = {
 }
 
 # ---------------------------------------------------------------- Auswahllisten
+BASE_MODES = ["auto", "completion", "fixed"]
 REPEAT_TYPES = ["once", "daily", "every_x_days", "weekly", "every_x_weeks", "monthly", "every_x_months", "on_demand"]
 WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 ENERGY_LEVELS = ["low", "normal", "high"]
@@ -100,6 +101,9 @@ TASK_DEFAULTS: dict = {
     "window_end": None,
     "weekend_pref": False,
     "depends_on": None,
+    "base": "auto",          # auto | completion (ab Erledigung) | fixed (fester Tag)
+    "deadline_days": None,   # "erledigen bis": so viele Tage nach dem Starttermin
+    "temp": False,           # einmaliger Termin: verschwindet nach dem Erledigen
     "duration_min": 10,
     "energy": "normal",
     "points": 1,

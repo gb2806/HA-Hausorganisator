@@ -39,6 +39,7 @@ def build_payload(coordinator: HausCoordinator) -> dict[str, Any]:
                 "supplies_text": supplies_to_text(task.get("supplies") or []),
             },
             "due": view["due"].isoformat() if view["due"] else None,
+            "deadline": view["deadline"].isoformat() if view.get("deadline") else None,
             "notes": task.get("notes") or "",
             "subtasks": [dict(s) for s in task.get("subtasks") or []],
             "supplies": [dict(s) for s in task.get("supplies") or []],

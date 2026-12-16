@@ -177,6 +177,8 @@ class HausCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         due = parse_date(task["next_due"])
         if task.get("repeat_type") == "on_demand" and due and due < today:
             due = today  # "Bei Bedarf" bleibt offen, wird aber nie überfällig
+        grace = task.get("deadline_days")
+        deadline = due + timedelta(days=int(grace)) if due and grace not in (None, "") else due
         if not task["enabled"]:
             state = "disabled"
         elif self._paused(task):
@@ -199,8 +201,8 @@ class HausCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             elif not in_window(task, now.time()):
                 state = "waiting_window"
             else:
-                state = "overdue" if due < today else "due"
-        overdue_days = (today - due).days if due and due < today else 0
+                state = "overdue" if deadline < today else "due"
+        overdue_days = (today - deadline).days if due and deadline and deadline < today else 0
         level = 0
         if state in ACTIONABLE:
             level = escalation_level(
@@ -215,6 +217,7 @@ class HausCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "person_id": task.get("person_id"),
             "person": self.person_name(task.get("person_id")),
             "due": due,
+            "deadline": deadline if grace not in (None, "") else None,
             "state": state,
             "overdue_days": overdue_days,
             "escalation": level,
@@ -376,7 +379,7 @@ class HausCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "end": end.isoformat(),
             "open": len(open_items),
             "done": sum(r["done"] for r in stats.values()),
-            "overdue": sum(1 for v in items if v["due"] < today),
+            "overdue": sum(1 for v in items if v["state"] == "overdue"),
             "blocked": sum(1 for v in items if v["state"] == "blocked"),
             "critical_open": sum(1 for v in open_items if v["critical"]),
             "total_minutes": sum(v["minutes"] for v in open_items),
@@ -626,8 +629,15 @@ class HausCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         for sub in task.get("subtasks") or []:
             sub["done"] = False
-        base = today if uses_completion_base(task) else max(due or today, today)
-        nxt = finalize_due(task, next_due_after(task, base), today)
+        if uses_completion_base(task):
+            nxt = next_due_after(task, today)
+        else:
+            nxt = next_due_after(task, due or today)
+            for _ in range(400):   # fester Tag: den Rhythmus beibehalten, aber nie in der Vergangenheit
+                if nxt is None or nxt > today:
+                    break
+                nxt = next_due_after(task, nxt)
+        nxt = finalize_due(task, nxt, today)
         task["next_due"] = nxt.isoformat() if nxt else None
         task["last_done"] = today.isoformat()
         task["last_done_by"] = pid
@@ -652,6 +662,11 @@ class HausCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                      "on_time": on_time, "points": int(task["points"]),
                      "next_due": task["next_due"], "next_person": self.person_name(task.get("person_id"))})
         self.hass.bus.async_fire(EVENT_TASK_COMPLETED, data)
+        if task.get("temp"):   # einmaliger Termin: komplett entfernen
+            for old in self.history:
+                if old.get("task_id") == tid:
+                    old.pop("undo", None)
+            self.store.remove_task(tid)
         self.store.schedule_save()
         await self.async_refresh()
 
@@ -956,7 +971,7 @@ class HausCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def _as_list(value: Any) -> list[dict]:
         if isinstance(value, dict):
             return [{**v, "id": k} for k, v in value.items() if isinstance(v, dict)]
-        return [v for v in (value or []) if isinstance(v, dict)]
+        return [v if isinstance(v, dict) else {"name": str(v)} for v in (value or []) if isinstance(v, (dict, str))]
 
     @staticmethod
     def _match(table: dict[str, dict], obj_id: Any, name: Any) -> str | None:
@@ -1015,11 +1030,22 @@ class HausCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return self._match(store.persons, ref, ref) if ref else None
 
         deps: list[tuple[str, Any]] = []
-        for t in self._as_list(data.get("tasks")):
+        task_rows = self._as_list(data.get("tasks"))
+        for e in self._as_list(data.get("events")):   # einmalige Termine: verschwinden nach dem Erledigen
+            day = parse_date(e.get("date") or e.get("next_due"))
+            if day is None and e.get("in_days") is not None:
+                day = today + timedelta(days=int(e["in_days"]))
+            until = parse_date(e.get("until"))
+            row = {k: v for k, v in e.items() if k not in ("date", "in_days", "until")}
+            row.update({"repeat_type": "once", "temp": True, "next_due": (day or today).isoformat()})
+            if until and until >= (day or today):
+                row["deadline_days"] = (until - (day or today)).days
+            task_rows.append(row)
+        for t in task_rows:
             values = {k: copy.deepcopy(t[k]) for k in TASK_DEFAULTS if k in t
                       and k not in ("area_id", "person_id", "rotation", "depends_on", "created")}
-            for key in ("interval", "duration_min", "points", "warranty_warning_days"):
-                if key in values:
+            for key in ("interval", "duration_min", "points", "warranty_warning_days", "deadline_days"):
+                if values.get(key) not in (None, ""):
                     values[key] = int(float(values[key]))
             if "area" in t or "area_id" in t:
                 values["area_id"] = area_ref(t.get("area") or t.get("area_id"))

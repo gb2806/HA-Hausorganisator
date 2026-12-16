@@ -12,7 +12,7 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.util import dt as dt_util
 
-from .const import AREA_KINDS, DOMAIN, ENERGY_LEVELS, REPEAT_TYPES, SEASONS, WEEKDAYS
+from .const import AREA_KINDS, BASE_MODES, DOMAIN, ENERGY_LEVELS, REPEAT_TYPES, SEASONS, WEEKDAYS
 from .coordinator import HausCoordinator
 from .scheduler import parse_date, parse_subtasks_text, parse_supplies_text
 
@@ -75,6 +75,9 @@ SCHEMAS: dict[str, vol.Schema] = {
         vol.Optional("weekdays"): [vol.In(WEEKDAYS)],
         vol.Optional("day_of_month"): _int_or_none(1, 31),
         vol.Optional("next_due"): _date,
+        vol.Optional("base"): vol.In(BASE_MODES),
+        vol.Optional("deadline_days"): _int_or_none(0, 365),
+        vol.Optional("temp"): cv.boolean,
         vol.Optional("duration_min"): _int(1, 600),
         vol.Optional("points"): _int(1, 10),
         vol.Optional("energy"): vol.In(ENERGY_LEVELS),
@@ -128,8 +131,11 @@ async def async_save(coordinator: HausCoordinator, kind: str, item_id: str | Non
     if not item_id and "name" not in values:
         raise ServiceValidationError("Bitte einen Namen eingeben.")
     if name := values.get("name"):
-        if any(k != item_id and v["name"].lower() == name.lower() for k, v in table.items()):
-            raise ServiceValidationError(f"„{name}“ gibt es schon.")
+        area_of = (values.get("area_id") if "area_id" in values else table.get(item_id, {}).get("area_id")) \
+            if kind == "task" else None
+        if any(k != item_id and v["name"].lower() == name.lower()
+               and (kind != "task" or v.get("area_id") == area_of) for k, v in table.items()):
+            raise ServiceValidationError(f"„{name}“ gibt es schon" + (" in diesem Raum." if kind == "task" else "."))
 
     if kind == "task":
         _check_refs(coordinator, values, item_id)

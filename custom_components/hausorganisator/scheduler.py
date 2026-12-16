@@ -64,9 +64,14 @@ def _weekday_indexes(task: dict) -> list[int]:
 def uses_completion_base(task: dict) -> bool:
     """Flexible Rhythmen zählen ab Erledigung, feste (Wochentage/Monatstag) ab Fälligkeit."""
     rep = task.get("repeat_type", "once")
+    base = task.get("base") or "auto"
+    if base == "completion":
+        return True
+    if base == "fixed":
+        return False
     if rep in ("daily", "every_x_days"):
         return True
-    if rep == "every_x_weeks" and not task.get("weekdays"):
+    if rep in ("weekly", "every_x_weeks") and not task.get("weekdays"):
         return True
     return False
 
