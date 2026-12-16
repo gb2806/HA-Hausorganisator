@@ -624,6 +624,10 @@
         "wanted": {
           "name": "Wanted",
           "description": "Off removes it again"
+        },
+        "date": {
+          "name": "Date",
+          "description": "Optional day it should be done (default: today)"
         }
       }
     }

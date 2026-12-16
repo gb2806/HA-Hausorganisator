@@ -60,7 +60,8 @@ SCHEMAS: dict[str, vol.Schema] = {
         vol.Optional("swap_with_task"): cv.string,
         vol.Optional("points_compensation", default=False): cv.boolean,
         vol.Optional("compensation_points"): vol.All(vol.Coerce(int), vol.Range(min=0, max=100))}),
-    "request_task": vol.Schema({**_TASK, vol.Optional("wanted", default=True): cv.boolean}),
+    "request_task": vol.Schema({**_TASK, vol.Optional("wanted", default=True): cv.boolean,
+                                vol.Optional("date"): cv.date}),
     "set_energy_level": vol.Schema({vol.Required("level"): vol.In(ENERGY_LEVELS)}),
     "request_supply": vol.Schema({**_TASK, vol.Optional("item"): cv.string}),
     "restock_supply": vol.Schema({**_TASK, vol.Required("item"): cv.string,
@@ -110,7 +111,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             d["task"], d["subtask"], d["done"], d["complete_task_when_all_done"], d.get("person"))
 
     async def request_task(call: ServiceCall) -> None:
-        await _coordinator(hass).async_request_task(call.data["task"], call.data["wanted"])
+        await _coordinator(hass).async_request_task(call.data["task"], call.data["wanted"], call.data.get("date"))
 
     async def snooze_task(call: ServiceCall) -> None:
         await _coordinator(hass).async_snooze_task(call.data["task"], call.data["days"])

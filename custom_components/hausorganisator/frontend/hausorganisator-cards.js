@@ -736,10 +736,20 @@ class AppCard extends HausCard {
       case "request": {
         const task = this._task(d.id);
         const wanted = d.on === "1";
+        let date;
+        if (wanted && d.days !== undefined) {
+          const base = new Date(`${this._data.today}T12:00:00`);
+          base.setDate(base.getDate() + Number(d.days));
+          date = `${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, "0")}-${String(base.getDate()).padStart(2, "0")}`;
+        } else if (wanted && d.pick) {
+          date = this.shadowRoot.querySelector("[data-date]")?.value;
+          if (!date || date < this._data.today) { this._toast("Bitte ein Datum ab heute wählen."); break; }
+        }
         this._popLeaf();
         this._render();
-        this._do(`req:${d.id}`, () => this._hass.callService(DOMAIN, "request_task", { task: d.id, wanted }),
-          `„${task.name}“ ${wanted ? "steht jetzt auf der Liste" : "von der Liste genommen"}.`);
+        const when = date && date !== this._data.today ? `für ${dayName(date, this._data.today).replace("Morgen", "morgen")}` : "für heute";
+        this._do(`req:${d.id}`, () => this._hass.callService(DOMAIN, "request_task", { task: d.id, wanted, ...(date ? { date } : {}) }),
+          `„${task.name}“ ${wanted ? `steht ${when} auf der Liste` : "von der Liste genommen"}.`);
         break;
       }
       case "later": {
@@ -1039,7 +1049,7 @@ class AppCard extends HausCard {
     const cat = catOf(t, today);
     const demand = t.raw.repeat_type === "on_demand";
     const last = data.history.find((h) => h.task_id === t.id);
-    const status = demand && t.due ? "Steht auf der Liste" : {
+    const status = demand && t.due ? (t.due > today ? `Geplant für ${dayName(t.due, today).replace("Morgen", "morgen")}` : "Steht auf der Liste") : {
       due: t.due && t.due < today ? `Überfällig – ${dueText(t, today)}` : "Heute fällig",
       planned: `Fällig: ${dayName(t.due || today, today)}`, demand: "Bei Bedarf – nicht auf der Liste",
       paused: t.state === "off_season" ? "Außerhalb der Saison" : t.state === "paused" ? "Pausiert" : "Ohne Termin",
@@ -1056,11 +1066,15 @@ class AppCard extends HausCard {
     const subs = t.subtasks.length ? `<div class="group">Unteraufgaben</div><div class="subs">${t.subtasks.map((s) =>
       `<label><input type="checkbox" data-check="${esc(s.id)}" data-id="${esc(t.id)}" ${s.done ? "checked" : ""}>${esc(s.name)}</label>`).join("")}</div>` : "";
     const primary = demand ? "Habe ich erledigt" : cat === "due" ? "Erledigt" : "Schon jetzt erledigt";
-    const actions = `<div class="actions">
+    const dayBtn = (n, label) => `<button class="chip" data-do="request" data-on="1" data-id="${esc(t.id)}" data-days="${n}">${label}</button>`;
+    const plan = demand ? `<div class="group">${t.due ? "Auf anderen Tag legen" : "Wann willst du es machen?"}</div>
+      <div class="chips wrap">${dayBtn(0, "Heute")}${dayBtn(1, "Morgen")}${dayBtn(2, "Übermorgen")}</div>
+      <div class="chips" style="margin-top:8px"><input class="search" type="date" data-date min="${today}" value="${today}"
+        style="flex:1" aria-label="Datum wählen"><button class="btn small" data-do="request" data-on="1" data-pick="1" data-id="${esc(t.id)}">Setzen</button></div>
+      ${t.due ? `<button class="btn plain wide" style="margin-top:10px" data-do="request" data-on="0" data-id="${esc(t.id)}">Von der Liste nehmen</button>` : ""}` : "";
+    const actions = `${plan}<div class="actions">
       ${t.state === "blocked" ? "" : `<button class="btn big wide" data-do="ask" data-id="${esc(t.id)}">${icon("mdi:check")}${primary}</button>`}
-      ${demand ? `<button class="btn plain wide" data-do="request" data-id="${esc(t.id)}" data-on="${t.due ? 0 : 1}">
-          ${t.due ? "Von der Liste nehmen" : "Auf die Liste setzen"}</button>`
-        : cat === "due" || cat === "planned" ? `<button class="btn plain wide" data-do="later" data-id="${esc(t.id)}">Um einen Tag verschieben</button>` : ""}
+      ${demand ? "" : cat === "due" || cat === "planned" ? `<button class="btn plain wide" data-do="later" data-id="${esc(t.id)}">Um einen Tag verschieben</button>` : ""}
     </div>`;
     return { title: t.name, sub: t.critical ? "❗ wichtig" : "",
       body: `<span class="stat ${cat === "due" && t.due < today ? "over" : ""}">${esc(status)}</span>

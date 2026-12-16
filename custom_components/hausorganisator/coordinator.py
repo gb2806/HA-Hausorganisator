@@ -667,13 +667,16 @@ class HausCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.store.schedule_save()
         await self.async_refresh()
 
-    async def async_request_task(self, task_ref: Any, wanted: bool = True) -> None:
+    async def async_request_task(self, task_ref: Any, wanted: bool = True, day: Any = None) -> None:
         """Setzt eine "Bei Bedarf"-Aufgabe auf die Liste oder nimmt sie wieder herunter."""
         tid = self.resolve_task(task_ref)
         task = self.tasks[tid]
         if task.get("repeat_type") != "on_demand":
             raise ServiceValidationError("Das geht nur bei Aufgaben vom Typ 'Bei Bedarf'.")
-        task["next_due"] = dt_util.now().date().isoformat() if wanted else None
+        today = dt_util.now().date()
+        if wanted and day is not None and day < today:
+            raise ServiceValidationError("Das Datum liegt in der Vergangenheit.")
+        task["next_due"] = (day or today).isoformat() if wanted else None
         task["remind_at"] = None
         task["escalation_notified"] = 0
         self.store.schedule_save()

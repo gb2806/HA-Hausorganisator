@@ -624,6 +624,10 @@
         "wanted": {
           "name": "Auf die Liste",
           "description": "Aus = wieder herunternehmen"
+        },
+        "date": {
+          "name": "Datum",
+          "description": "Optional: für welchen Tag (Standard: heute)"
         }
       }
     }
