@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 DOMAIN = "hausorganisator"
-VERSION = "1.6.3"
+VERSION = "1.6.4"
 STORAGE_KEY = f"{DOMAIN}.data"
 STORAGE_VERSION = 1
 UPDATE_INTERVAL_SECONDS = 60

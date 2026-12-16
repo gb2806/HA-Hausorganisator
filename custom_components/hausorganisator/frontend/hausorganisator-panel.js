@@ -33,22 +33,6 @@ const KIND_LABEL = { room: "Räume", outdoor: "Draußen", pets: "Haustiere", pla
 const KIND_ICON = { room: "mdi:home-outline", outdoor: "mdi:tree-outline", pets: "mdi:paw", plants: "mdi:flower-outline",
   other: "mdi:shape-outline" };
 
-// Aufgaben-Vorschläge: [Name, Wiederholung (Kürzel aus REPEATS), Minuten]
-const IDEAS = {
-  küche: [["Spülmaschine ausräumen", "on_demand", 10], ["Spülmaschine einräumen", "on_demand", 5], ["Arbeitsflächen wischen", "daily", 5], ["Müll rausbringen", "on_demand", 5],
-    ["Herd reinigen", "weekly", 15], ["Kühlschrank auswischen", "monthly", 20]],
-  bad: [["Toilette putzen", "weekly", 10], ["Waschbecken und Spiegel", "weekly", 10], ["Dusche reinigen", "weekly", 15],
-    ["Handtücher wechseln", "weekly", 5]],
-  wohnzimmer: [["Staubsaugen", "weekly", 15], ["Staub wischen", "w2", 15], ["Fenster putzen", "m3", 30]],
-  schlafzimmer: [["Bettwäsche wechseln", "w2", 15], ["Staubsaugen", "weekly", 10], ["Lüften", "daily", 5]],
-  kinderzimmer: [["Aufräumen", "daily", 10], ["Staubsaugen", "weekly", 10], ["Bettwäsche wechseln", "w2", 15]],
-  flur: [["Boden wischen", "weekly", 10], ["Schuhe aufräumen", "weekly", 5]],
-  waschküche: [["Wäsche waschen", "on_demand", 10], ["Wäsche aufhängen", "on_demand", 10], ["Wäsche zusammenlegen", "on_demand", 15], ["Flusensieb reinigen", "monthly", 5]],
-  garten: [["Rasen mähen", "weekly", 45], ["Unkraut jäten", "w2", 30], ["Gartenabfall wegbringen", "monthly", 20]],
-  pflanzen: [["Blumen gießen", "weekly", 10], ["Pflanzen düngen", "monthly", 10]],
-  haustiere: [["Tier füttern", "daily", 5], ["Käfig oder Klo reinigen", "weekly", 15]],
-  büro: [["Schreibtisch aufräumen", "weekly", 10], ["Papierkorb leeren", "weekly", 5]],
-};
 
 const STYLE = `
   :host { display: block; height: 100%; overflow-y: auto; background: var(--primary-background-color);
@@ -228,20 +212,6 @@ class HausPanel extends HTMLElement {
     if (focused && search) { search.focus(); search.setSelectionRange(cursor, cursor); }
   }
 
-  _ideas() {
-    const area = this._data.areas.find((a) => a.id === this._room);
-    if (!area) return "";
-    const low = area.name.toLowerCase();
-    const key = Object.keys(IDEAS).find((k) => low.includes(k));
-    if (!key) return "";
-    const taken = new Set(this._data.tasks.filter((t) => t.area_id === area.id)
-      .map((t) => t.name.toLowerCase().replace(` (${low})`, "")));
-    const chips = IDEAS[key].map((idea, i) => taken.has(idea[0].toLowerCase()) ? "" :
-      `<button class="chip" data-do="idea" data-id="${key}" data-index="${i}">${icon("mdi:plus")}${esc(idea[0])}</button>`).join("");
-    return chips ? `<div class="label">Vorschläge für ${esc(area.name)} – antippen zum Anlegen</div>
-      <div class="chips" style="margin-bottom:14px">${chips}</div>` : "";
-  }
-
   _taskRow(t) {
     const raw = t.raw;
     let repeat = (REPEAT_TYPES.find((r) => r[0] === raw.repeat_type) || ["", ""])[1].replace(" X ", ` ${raw.interval} `);
@@ -265,7 +235,7 @@ class HausPanel extends HTMLElement {
       const rows = list.filter((t) => (t.area_id || "") === a.id);
       return rows.length ? `<div class="label">${esc(a.name)} (${rows.length})</div>${rows.map((t) => this._taskRow(t)).join("")}` : "";
     }).join("");
-    return `<div class="chips" style="margin-bottom:12px">${chips}</div>${this._ideas()}
+    return `<div class="chips" style="margin-bottom:12px">${chips}</div>
       <input id="search" type="search" placeholder="Aufgaben suchen …" value="${esc(this._search)}" style="margin-bottom:8px">
       ${groups || `<div class="blank">Keine Aufgaben. Oben eintippen und auf „Anlegen“ drücken.</div>`}`;
   }
@@ -372,14 +342,6 @@ class HausPanel extends HTMLElement {
       case "add-room": {
         const [name, kind, ic] = ROOMS[d.index];
         this._once("area", { name, kind, icon: ic }, `✔ ${name} angelegt`);
-        break;
-      }
-      case "idea": {
-        const [name, repeat, minutes] = IDEAS[d.id][d.index];
-        const area = this._data.areas.find((a) => a.id === this._room);
-        const taken = this._data.tasks.some((t) => t.name.toLowerCase() === name.toLowerCase());
-        this._once("task", { name: taken ? `${name} (${area.name})` : name, area_id: area.id, duration_min: minutes,
-          ...REPEATS.find((r) => r[0] === repeat)[2] }, `✔ „${name}“ angelegt`);
         break;
       }
       case "edit-task": this._editTask(d.id); break;
