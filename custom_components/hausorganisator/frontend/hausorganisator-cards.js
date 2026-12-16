@@ -476,8 +476,6 @@ const KIND_ICON = { room: "mdi:home-outline", outdoor: "mdi:tree-outline", pets:
 const areaIcon = (a) => a.icon || KIND_ICON[a.kind] || "mdi:home-outline";
 const REPEAT_TEXT = { once: "Einmalig", daily: "Täglich", every_x_days: "Alle {n} Tage", weekly: "Jede Woche",
   every_x_weeks: "Alle {n} Wochen", monthly: "Jeden Monat", every_x_months: "Alle {n} Monate", on_demand: "Bei Bedarf" };
-const EVERYDAY = ["Spülmaschine ausräumen", "Spülmaschine einräumen", "Wäsche waschen", "Wäsche aufhängen",
-  "Wäsche zusammenlegen", "Müll rausbringen"];
 
 const APP_STYLE = `
   ha-card.app { height: auto; overflow: visible; padding: 2px 0 10px; }
@@ -913,10 +911,7 @@ class AppCard extends HausCard {
     const nextBlock = this._group("Als Nächstes", next || this._blank("mdi:check-circle-outline", "Alles erledigt.")) +
       (due.length > 5 ? `<button class="more" data-do="open" data-view="list" data-kind="due">Alle ${due.length} anzeigen ›</button>` : "");
 
-    const quick = demand.sort((a, b) => a.name.localeCompare(b.name, "de")).slice(0, 6).map((t) =>
-      `<button class="chip ${t.due ? "on" : ""}" data-do="task" data-id="${esc(t.id)}">${esc(t.name)}</button>`).join("");
-    const quickBlock = this._group("Bei Bedarf", `<button class="btn wide" data-do="open" data-view="demand">${icon("mdi:gesture-tap")}Bedarf öffnen${demand.length ? ` (${demand.length})` : " & neu erstellen"}</button>
-      ${quick ? `<div class="chips wrap" style="margin-top:8px">${quick}</div>` : ""}`);
+    const quickBlock = this._group("Bei Bedarf", `<button class="btn wide" data-do="open" data-view="demand">${icon("mdi:gesture-tap")}Bedarf öffnen${demand.length ? ` (${demand.length})` : " & neu erstellen"}</button>`);
 
     const rows = [];
     for (const kind of KIND_ORDER) {
@@ -1033,9 +1028,6 @@ class AppCard extends HausCard {
     const today = data.today;
     const tasks = data.tasks.filter((t) => t.raw.enabled && t.raw.repeat_type === "on_demand")
       .sort((a, b) => a.name.localeCompare(b.name, "de"));
-    const have = new Set(data.tasks.map((t) => t.name.toLowerCase()));
-    const suggestions = EVERYDAY.filter((n) => !have.has(n.toLowerCase())).map((n) =>
-      `<button class="chip" data-do="create" data-name="${esc(n)}">${icon("mdi:plus")}${esc(n)}</button>`).join("");
     const tiles = tasks.map((t) => {
       const last = data.history.find((h) => h.task_id === t.id);
       const status = t.due ? "steht auf der Liste" : last
@@ -1049,7 +1041,7 @@ class AppCard extends HausCard {
         + this._group("Neuen Bedarf erstellen", `<div class="chips"><input class="search" type="text" data-newdemand
             placeholder="z. B. Bad lüften" value="${esc(this._newName || "")}" style="flex:1" aria-label="Name des neuen Bedarfs"
             autocomplete="off"><button class="btn small" data-do="create-new">${icon("mdi:plus")}Anlegen</button></div>`)
-        + (suggestions ? this._group("Oder antippen", `<div class="chips wrap">${suggestions}</div>`) : "") };
+      };
   }
 
   _doneView(data) {
